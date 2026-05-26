@@ -1,0 +1,8 @@
+{
+  "name": "WargaFinance AI",
+  "description": "Buku Kas Kasir & Pojok Edukasi Bisnis Finansial Pintar UMKM Nusantara",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
