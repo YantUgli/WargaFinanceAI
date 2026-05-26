@@ -234,7 +234,7 @@ export default function DashboardUI() {
   const dailyHistoryGroups = getTransactionsByDate();
 
   return (
-    <div className="flex-1 flex flex-col bg-slate-900 text-slate-100 overflow-y-auto p-4 sm:p-6 space-y-6">
+    <div className="flex-1 flex flex-col h-full bg-slate-900 text-slate-100 overflow-y-auto p-4 sm:p-6 space-y-6">
       
       {/* PROFILE HEADER COCKPIT */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-gradient-to-tr from-slate-950 via-slate-950 to-emerald-950/20 p-5 border border-slate-800 rounded-3xl">

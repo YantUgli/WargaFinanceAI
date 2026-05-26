@@ -32,45 +32,173 @@ interface Message {
   };
 }
 
-// Custom lightweight React 19 compatible markdown formatter
+// Helper function to format inline text variables (bold, italic, code backticks)
+function formatInline(inlineText: string): React.ReactNode {
+  if (!inlineText) return "";
+  // Splits line by bold (**...**), italics (*...* or _..._), and inline code (`...`) tokens
+  const sections = inlineText.split(/(\*\*.*?\*\*|\*.*?\*|_.*?_|`.*?`)/g);
+  
+  return sections.map((part, pIdx) => {
+    if (part.startsWith("**") && part.endsWith("**")) {
+      return (
+        <strong key={pIdx} className="font-extrabold text-white">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    } else if ((part.startsWith("*") && part.endsWith("*")) || (part.startsWith("_") && part.endsWith("_"))) {
+      return (
+        <em key={pIdx} className="italic font-semibold text-emerald-400">
+          {part.slice(1, -1)}
+        </em>
+      );
+    } else if (part.startsWith("`") && part.endsWith("`")) {
+      return (
+        <code key={pIdx} className="bg-slate-950 font-mono text-[10.5px] px-1 py-0.5 rounded text-teal-400 border border-slate-800">
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    return part;
+  });
+}
+
+// Custom lightweight React 19 compatible block markdown/table/list formatter
 function renderMarkdown(text: string): React.ReactNode {
   if (!text) return "";
   const lines = text.split("\n");
+  const processedBlocks: React.ReactNode[] = [];
   
-  return lines.map((line, lineIdx) => {
-    // Splits line by bold (**...**), italics (*...* or _..._), and inline code (`...`) tokens
-    const parts = line.split(/(\*\*.*?\*\*|\*.*?\*|_.*?_|`.*?`)/g);
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
     
-    const elements = parts.map((part, partIdx) => {
-      if (part.startsWith("**") && part.endsWith("**")) {
-        return (
-          <strong key={partIdx} className="font-extrabold text-white">
-            {part.slice(2, -2)}
-          </strong>
-        );
-      } else if ((part.startsWith("*") && part.endsWith("*")) || (part.startsWith("_") && part.endsWith("_"))) {
-        return (
-          <em key={partIdx} className="italic font-semibold text-emerald-405">
-            {part.slice(1, -1)}
-          </em>
-        );
-      } else if (part.startsWith("`") && part.endsWith("`")) {
-        return (
-          <code key={partIdx} className="bg-slate-950 font-mono text-[10.5px] px-1 py-0.5 rounded text-teal-400 border border-slate-800">
-            {part.slice(1, -1)}
-          </code>
+    // 1. Parse tables starting with '|'
+    if (line.trim().startsWith("|")) {
+      const tableLines: string[] = [];
+      while (i < lines.length && lines[i].trim().startsWith("|")) {
+        tableLines.push(lines[i].trim());
+        i++;
+      }
+      
+      if (tableLines.length > 0) {
+        const headerRaw = tableLines[0];
+        const headers = headerRaw.split("|")
+          .map(item => item.trim())
+          .filter((item, idx, arr) => {
+            if (idx === 0 && item === "") return false;
+            if (idx === arr.length - 1 && item === "") return false;
+            return true;
+          });
+        
+        let startRowIdx = 1;
+        // Skip markdown separator lines like |---|---|
+        if (tableLines.length > 1 && tableLines[1].includes("-")) {
+          startRowIdx = 2;
+        }
+        
+        const rows: string[][] = [];
+        for (let rIdx = startRowIdx; rIdx < tableLines.length; rIdx++) {
+          const cells = tableLines[rIdx].split("|")
+            .map(item => item.trim())
+            .filter((item, idx, arr) => {
+              if (idx === 0 && item === "") return false;
+              if (idx === arr.length - 1 && item === "") return false;
+              return true;
+            });
+          
+          if (cells.length > 0) {
+            rows.push(cells);
+          }
+        }
+        
+        processedBlocks.push(
+          <div key={`table-block-${i}`} className="overflow-x-auto my-3 border border-slate-800/80 rounded-xl max-w-full shadow-inner animate-fade-in">
+            <table className="min-w-full text-[11px] border-collapse bg-slate-950/25">
+              <thead className="bg-slate-905 border-b border-slate-800/80 text-slate-350 font-bold uppercase tracking-wider font-mono text-[9px]">
+                <tr>
+                  {headers.map((h, hIdx) => (
+                    <th key={hIdx} className="px-3 py-2 text-left font-extrabold text-slate-100">
+                      {formatInline(h)}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/60 text-slate-300">
+                {rows.map((r, rIdx) => (
+                  <tr key={rIdx} className="hover:bg-slate-900/40 odd:bg-slate-950/15 transition-colors">
+                    {r.map((cell, cIdx) => (
+                      <td key={cIdx} className="px-3 py-2 font-medium">
+                        {formatInline(cell)}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         );
       }
-      return part;
-    });
+      continue;
+    }
+    
+    // 2. Parse bullet list items starting with '-' or '*'
+    if (line.trim().startsWith("- ") || line.trim().startsWith("* ")) {
+      const listItems: string[] = [];
+      while (i < lines.length && (lines[i].trim().startsWith("- ") || lines[i].trim().startsWith("* "))) {
+        listItems.push(lines[i].trim().slice(2));
+        i++;
+      }
+      
+      processedBlocks.push(
+        <ul key={`list-block-${i}`} className="list-disc pl-5 my-2.5 space-y-1 text-xs">
+          {listItems.map((item, itemIdx) => (
+            <li key={itemIdx} className="text-slate-205 leading-relaxed">
+              {formatInline(item)}
+            </li>
+          ))}
+        </ul>
+      );
+      continue;
+    }
 
-    return (
-      <React.Fragment key={lineIdx}>
-        {elements}
-        {lineIdx < lines.length - 1 && <br />}
-      </React.Fragment>
-    );
-  });
+    // 3. Parse ordered list items with numeric prefix e.g. "1. "
+    const orderedMatch = line.trim().match(/^(\d+)\.\s(.*)/);
+    if (orderedMatch) {
+      const listItems: string[] = [];
+      while (i < lines.length) {
+        const nextMatch = lines[i].trim().match(/^(\d+)\.\s(.*)/);
+        if (!nextMatch) break;
+        listItems.push(nextMatch[2]);
+        i++;
+      }
+
+      processedBlocks.push(
+        <ol key={`olist-block-${i}`} className="list-decimal pl-5 my-2.5 space-y-1 text-xs">
+          {listItems.map((item, itemIdx) => (
+            <li key={itemIdx} className="text-slate-205 leading-relaxed">
+              {formatInline(item)}
+            </li>
+          ))}
+        </ol>
+      );
+      continue;
+    }
+    
+    // 4. Fallback: Parse normal paragraph line
+    if (line.trim() !== "") {
+      processedBlocks.push(
+        <p key={`p-block-${i}`} className="text-xs text-slate-100 leading-relaxed my-1">
+          {formatInline(line)}
+        </p>
+      );
+    } else {
+      processedBlocks.push(<div key={`spacer-${i}`} className="h-2" />);
+    }
+    
+    i++;
+  }
+  
+  return processedBlocks;
 }
 
 export default function ChatInterface() {

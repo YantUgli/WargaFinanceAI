@@ -24,6 +24,7 @@ let globalState = {
   isHydrated: false,
   transactions: [] as Transaction[],
   targetLaba: 350000, // Standard daily net target Rp 350,000
+  theme: "dark" as "dark" | "light",
 };
 
 const listeners = new Set<() => void>();
@@ -32,11 +33,13 @@ function emit() {
   listeners.forEach((l) => l());
 }
 
+// Function to save key parts of state to localStorage
 function saveToLocalStorage() {
   if (typeof window !== "undefined") {
     localStorage.setItem("wargafinance_user", JSON.stringify(globalState.user));
     localStorage.setItem("wargafinance_transactions", JSON.stringify(globalState.transactions));
     localStorage.setItem("wargafinance_target_laba", String(globalState.targetLaba));
+    localStorage.setItem("wargafinance_theme", globalState.theme);
   }
 }
 
@@ -72,6 +75,9 @@ export const useChatStore = () => {
           ];
           localStorage.setItem("wargafinance_accounts", JSON.stringify(defaultAccounts));
         }
+
+        const savedTheme = localStorage.getItem("wargafinance_theme");
+        globalState.theme = (savedTheme === "light" ? "light" : "dark") as "dark" | "light";
 
         globalState.user = savedUser ? JSON.parse(savedUser) : null;
         globalState.transactions = savedTrans ? JSON.parse(savedTrans) : [
@@ -254,11 +260,19 @@ export const useChatStore = () => {
     emit();
   };
 
+  const toggleTheme = () => {
+    globalState.theme = globalState.theme === "dark" ? "light" : "dark";
+    saveToLocalStorage();
+    emit();
+  };
+
   return {
     user: globalState.user,
     isHydrated: globalState.isHydrated,
     transactions: globalState.transactions,
     targetLaba: globalState.targetLaba,
+    theme: globalState.theme,
+    toggleTheme,
     loadData,
     registerUser,
     loginUser,

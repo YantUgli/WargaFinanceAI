@@ -11,3 +11,639 @@
 }
 
 /* Custom styles etc if any */
+
+/* ========================================================
+   WARGAFINANCE AI MINIMAL CUSTOM SCROLLBARS
+   ======================================================== */
+
+/* Webkit browser scrollbars styling (Chrome, Safari, Edge, Opera) */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent !important;
+}
+
+/* Default Dark Mode scrollbar thumb */
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15) !important;
+  border-radius: 9999px !important;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.3) !important;
+}
+
+/* Light Mode scrollbar thumb */
+.theme-light ::-webkit-scrollbar-thumb,
+body:has(.theme-light) ::-webkit-scrollbar-thumb {
+  background: rgba(15, 23, 42, 0.15) !important;
+  border-radius: 9999px !important;
+}
+
+.theme-light ::-webkit-scrollbar-thumb:hover,
+body:has(.theme-light) ::-webkit-scrollbar-thumb:hover {
+  background: rgba(15, 23, 42, 0.3) !important;
+}
+
+/* Firefox scrollbars styling */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+}
+
+.theme-light,
+body:has(.theme-light) {
+  scrollbar-color: rgba(15, 23, 42, 0.15) transparent !important;
+}
+
+/* ========================================================
+   WARGAFINANCE AI LIGHT MODE STYLES
+   ======================================================== */
+
+.theme-light {
+  background-color: #f8fafc !important; /* slate-50 background of the main workspace */
+  color: #0f172a !important; /* slate-900 */
+}
+
+/* Base Body when in light mode */
+body:has(.theme-light) {
+  background-color: #f8fafc !important;
+}
+
+/* Comprehensive Containers and Cards overrides */
+.theme-light .bg-slate-950,
+.theme-light .bg-slate-955,
+.theme-light .bg-slate-910,
+.theme-light .bg-slate-950\/10,
+.theme-light .bg-slate-950\/20,
+.theme-light .bg-slate-955\/45,
+.theme-light .bg-slate-950\/45,
+.theme-light .bg-slate-950\/50,
+.theme-light .bg-slate-950\/55,
+.theme-light .bg-slate-950\/60,
+.theme-light .bg-slate-950\/70,
+.theme-light .bg-slate-950\/75,
+.theme-light .bg-slate-950\/80,
+.theme-light .bg-slate-950\/90,
+.theme-light [id^="module-card-"],
+.theme-light .bg-indigo-950\/40,
+.theme-light .bg-indigo-950\/50,
+.theme-light .bg-indigo-950\/10,
+.theme-light .bg-indigo-950\/20,
+.theme-light .bg-emerald-950\/20 {
+  background-color: #ffffff !important;
+  color: #1e293b !important;
+  border-color: #cbd5e1 !important;
+  background-image: none !important;
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05) !important;
+}
+
+.theme-light .bg-slate-900,
+.theme-light .bg-slate-900\/25,
+.theme-light .bg-slate-900\/30,
+.theme-light .bg-slate-900\/35,
+.theme-light .bg-slate-900\/40,
+.theme-light .bg-slate-900\/50,
+.theme-light .bg-slate-900\/60,
+.theme-light .bg-slate-900\/70,
+.theme-light .bg-slate-900\/75,
+.theme-light .bg-slate-900\/80,
+.theme-light .bg-slate-900\/90,
+.theme-light .bg-slate-850,
+.theme-light .bg-slate-800,
+.theme-light .bg-slate-905 {
+  background-color: #f1f5f9 !important; /* slate-100 */
+  color: #1e293b !important;
+  border-color: #cbd5e1 !important;
+  background-image: none !important;
+}
+
+/* Header & nav specific overrides */
+.theme-light header {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+}
+
+.theme-light nav {
+  background-color: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+}
+
+/* Force dark gradients used for cards/banners to simple elegant white cards */
+.theme-light .bg-gradient-to-r.from-indigo-950,
+.theme-light .bg-gradient-to-t.from-slate-950,
+.theme-light .bg-gradient-to-tr.from-slate-950,
+.theme-light .bg-gradient-to-r.from-indigo-950\/40,
+.theme-light .bg-gradient-to-tr.from-slate-950\/20 {
+  background-color: #ffffff !important;
+  background-image: none !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+
+/* For Chat suggest templates container */
+.theme-light .bg-gradient-to-t.from-slate-950.via-slate-950.to-slate-900 {
+  background-color: #ffffff !important;
+  background-image: none !important;
+  border-color: #cbd5e1 !important;
+}
+
+/* Hover effect on templates suggestions */
+.theme-light button.whitespace-nowrap:hover {
+  background-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+/* Override borders */
+.theme-light .border-slate-800,
+.theme-light .border-slate-850,
+.theme-light .border-slate-850\/40,
+.theme-light .border-slate-850\/65,
+.theme-light .border-slate-850\/60,
+.theme-light .border-slate-900,
+.theme-light .border-slate-905,
+.theme-light .border-slate-950 {
+  border-color: #cbd5e1 !important; /* slate-300 */
+}
+
+/* Force Chat input layout */
+.theme-light input {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+
+/* Override text colors to ensure high contrast in light mode */
+.theme-light .text-white,
+.theme-light .text-slate-105,
+.theme-light .text-slate-100,
+.theme-light .text-slate-205,
+.theme-light .text-slate-200 {
+  color: #0f172a !important; /* slate-900 */
+}
+
+.theme-light .text-slate-300,
+.theme-light .text-slate-350,
+.theme-light .text-slate-400 {
+  color: #334155 !important; /* slate-700 */
+}
+
+.theme-light .text-slate-450,
+.theme-light .text-slate-500,
+.theme-light .text-slate-555,
+.theme-light .text-slate-600,
+.theme-light .text-slate-605 {
+  color: #475569 !important; /* slate-600 */
+}
+
+/* Accent colors overrides for light mode (emerald, indigo, amber, rose, teal) */
+.theme-light .text-emerald-400,
+.theme-light .text-emerald-305,
+.theme-light .text-emerald-300 {
+  color: #047857 !important; /* emerald-700 */
+}
+.theme-light .text-indigo-400,
+.theme-light .text-indigo-300 {
+  color: #4338ca !important; /* indigo-700 */
+}
+.theme-light .text-amber-400,
+.theme-light .text-amber-305,
+.theme-light .text-amber-300 {
+  color: #b45309 !important; /* amber-700 */
+}
+.theme-light .text-rose-400,
+.theme-light .text-rose-300 {
+  color: #be123c !important; /* rose-700 */
+}
+.theme-light .text-teal-400,
+.theme-light .text-teal-300 {
+  color: #0f766e !important; /* teal-700 */
+}
+
+/* Protect components that strictly require deep colors or white text (buttons, badges) */
+.theme-light .bg-emerald-700,
+.theme-light .bg-emerald-600,
+.theme-light .bg-teal-650,
+.theme-light .bg-teal-600,
+.theme-light .bg-indigo-608,
+.theme-light .bg-indigo-605,
+.theme-light .bg-indigo-600,
+.theme-light .bg-indigo-505,
+.theme-light .bg-indigo-700,
+.theme-light .bg-red-650,
+.theme-light .bg-red-600 {
+  color: #ffffff !important;
+}
+
+.theme-light .bg-emerald-700 *,
+.theme-light .bg-emerald-600 *,
+.theme-light .bg-teal-650 *,
+.theme-light .bg-teal-640 *,
+.theme-light .bg-teal-600 *,
+.theme-light .bg-indigo-608 *,
+.theme-light .bg-indigo-605 *,
+.theme-light .bg-indigo-600 *,
+.theme-light .bg-indigo-700 *,
+.theme-light .bg-red-650 *,
+.theme-light .bg-red-600 * {
+  color: inherit !important;
+}
+
+.theme-light .bg-emerald-700 .text-white,
+.theme-light .bg-emerald-700 .text-slate-100,
+.theme-light .bg-teal-600 .text-white,
+.theme-light .bg-teal-650 .text-white,
+.theme-light .bg-indigo-600 .text-white,
+.theme-light .text-white-pure {
+  color: #ffffff !important;
+}
+
+/* Handle input placeholder and custom controls in light mode */
+.theme-light input::placeholder,
+.theme-light textarea::placeholder {
+  color: #94a3b8 !important; /* slate-400 */
+}
+
+.theme-light input,
+.theme-light select,
+.theme-light textarea {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+
+/* Sticky notes and special alerts */
+.theme-light .bg-amber-950\/20 {
+  background-color: #fef3c7 !important; /* amber-100 */
+  border-color: #f59e0b !important;
+}
+.theme-light .bg-amber-950\/20 * {
+  color: #92400e !important; /* amber-800 */
+}
+
+.theme-light .bg-emerald-950\/40 {
+  background-color: #ecfdf5 !important; /* emerald-50 */
+  border-color: #34d399 !important;
+}
+
+.theme-light .bg-emerald-950\/30 {
+  background-color: #d1fae5 !important;
+  border-color: #10b981 !important;
+}
+
+/* ========================================================
+   WARGAFINANCE AI DYNAMIC WILDCARD & TABLE OVERRIDES
+   ======================================================== */
+
+/* Wildcard border overrides for slate boundaries */
+.theme-light [class*="border-slate-8"],
+.theme-light [class*="border-slate-9"],
+.theme-light [class*="border-slate-7"],
+.theme-light [class*="border-slate-850"],
+.theme-light [class*="border-white/"] {
+  border-color: #cbd5e1 !important; /* slate-300 */
+}
+
+/* General deep HTML Tables styling under light theme (Dashboard, Chat Answer, etc.) */
+.theme-light table {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+
+.theme-light thead,
+.theme-light [class*="bg-slate-905"] {
+  background-color: #f8fafc !important; /* slate-50 */
+  border-color: #cbd5e1 !important;
+}
+
+.theme-light th {
+  background-color: #f1f5f9 !important; /* slate-100 */
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+
+.theme-light td {
+  border-color: #cbd5e1 !important;
+  color: #1e293b !important;
+}
+
+.theme-light tr:nth-child(even) {
+  background-color: #f8fafc !important; /* slate-50 */
+}
+
+.theme-light tr:nth-child(odd) {
+  background-color: #ffffff !important;
+}
+
+.theme-light tr:hover {
+  background-color: #f1f5f9 !important; /* slate-100 hover transition */
+}
+
+/* Bullet list and ordered list text visibility in light mode within education section or chat responses */
+.theme-light ul li,
+.theme-light ol li,
+.theme-light li {
+  color: #1e293b !important; /* slate-800 */
+}
+
+.theme-light p {
+  color: #1e293b !important; /* slate-800 text for better readability */
+}
+
+/* Chat text inside AI chat answers in Light Mode */
+.theme-light .bg-slate-900 strong,
+.theme-light .bg-slate-950 strong,
+.theme-light #education-root strong,
+.theme-light .text-slate-200 strong {
+  color: #0f172a !important; /* Ensure strong/bold text is elegant charcoal */
+}
+
+.theme-light .bg-slate-900 code,
+.theme-light .bg-slate-950 code,
+.theme-light #education-root code {
+  background-color: #f1f5f9 !important;
+  color: #0f766e !important; /* teal-700 */
+  border-color: #cbd5e1 !important;
+}
+
+/* Education Detail / active learning timeline sidebar */
+.theme-light #education-root {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+}
+.theme-light #education-root h1,
+.theme-light #education-root h2,
+.theme-light #education-root h3,
+.theme-light #education-root h4,
+.theme-light #education-root h5 {
+  color: #0f172a !important;
+}
+.theme-light #education-root .bg-slate-955 {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+}
+.theme-light #education-root .bg-slate-950 {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+}
+.theme-light .bg-slate-900\/60 {
+  background-color: #f1f5f9 !important;
+}
+.theme-light .bg-slate-950\/55 {
+  background-color: #ffffff !important;
+}
+.theme-light .bg-slate-950\/75 {
+  background-color: #f8fafc !important;
+}
+
+/* ========================================================
+   WARGAFINANCE AI COMPREHENSIVE LIGHT THEME CHAT & DASHBOARD OVERRIDES
+   ======================================================== */
+
+.theme-light #chat-interface-root {
+  background-color: #f1f5f9 !important; /* beautiful clean soft backdrop */
+  color: #0f172a !important;
+}
+
+/* Chat pattern background mask adjustment for light contrast */
+.theme-light #chat-interface-root .absolute.inset-0.bg-\[radial-gradient\(\#1e293b_1px\2ctransparent_1px\)\] {
+  opacity: 0.05 !important;
+}
+
+/* Tutor/guide container styling override */
+.theme-light #chat-interface-root .bg-slate-900 {
+  background-color: #ffffff !important;
+  color: #1e293b !important;
+  border-color: #cbd5e1 !important;
+}
+
+/* Guide trigger button and guide titles override */
+.theme-light #chat-interface-root .bg-slate-900\/40 {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+
+.theme-light #chat-interface-root .bg-slate-900 h4,
+.theme-light #chat-interface-root .bg-slate-900 text-white {
+  color: #0f172a !important;
+}
+
+.theme-light #chat-interface-root .bg-slate-900 strong {
+  color: #111827 !important;
+}
+
+.theme-light #chat-interface-root .bg-slate-900 p {
+  color: #475569 !important;
+}
+
+/* Interactive tutorial step indicators under light mode */
+.theme-light #chat-interface-root .bg-teal-950\/60 {
+  background-color: #ccfbf1 !important; /* teal-100 */
+  border-color: #99f6e4 !important;
+  color: #0d9488 !important; /* teal-600 */
+}
+
+/* Interactive guide step buttons */
+.theme-light #chat-interface-root .bg-slate-950 {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+
+/* AI Message bubble override */
+.theme-light #chat-interface-root .bg-slate-900.border-slate-855,
+.theme-light #chat-interface-root .bg-slate-900.border-slate-850 {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  color: #0f172a !important;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05) !important;
+}
+
+/* Paragraph element Inside AI Response bubble */
+.theme-light #chat-interface-root p.text-slate-100,
+.theme-light #chat-interface-root .text-slate-100 {
+  color: #1e293b !important; /* high-contrast comfortable charcoal value */
+}
+
+/* Bold strong text blocks inside user and system responses */
+.theme-light #chat-interface-root strong.text-white,
+.theme-light #chat-interface-root strong,
+.theme-light #chat-interface-root .font-extrabold.text-white {
+  color: #0f172a !important; /* high contrast black */
+}
+
+/* Inline code block overrides inside AI responses */
+.theme-light #chat-interface-root code {
+  background-color: #f1f5f9 !important;
+  color: #0f766e !important; /* teal-700 */
+  border-color: #cbd5e1 !important;
+}
+
+/* Table container, tables and rows override inside chat message bubble */
+.theme-light #chat-interface-root table {
+  background-color: #ffffff !important;
+}
+
+.theme-light #chat-interface-root .overflow-x-auto {
+  border-color: #cbd5e1 !important;
+}
+
+.theme-light #chat-interface-root table thead {
+  background-color: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+}
+
+.theme-light #chat-interface-root table th {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+
+.theme-light #chat-interface-root table td {
+  border-color: #cbd5e1 !important;
+  color: #1e293b !important;
+}
+
+.theme-light #chat-interface-root table tr:nth-child(even) {
+  background-color: #f8fafc !important;
+}
+
+.theme-light #chat-interface-root table tr:nth-child(odd) {
+  background-color: #ffffff !important;
+}
+
+.theme-light #chat-interface-root table tr:hover {
+  background-color: #f1f5f9 !important;
+}
+
+/* Sub-card measured transaction extract details styles */
+.theme-light #chat-interface-root .bg-slate-950\/40 {
+  background-color: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+  color: #334155 !important;
+}
+
+.theme-light #chat-interface-root .border-white\/5 {
+  border-color: #e2e8f0 !important;
+}
+
+.theme-light #chat-interface-root .text-slate-500 {
+  color: #64748b !important;
+}
+
+.theme-light #chat-interface-root .text-emerald-350 {
+  color: #047857 !important; /* rich deep emerald representation */
+}
+
+.theme-light #chat-interface-root .bg-emerald-950\/30 {
+  background-color: #d1fae5 !important; /* emerald-100 */
+  color: #065f46 !important; /* emerald-800 */
+  border-color: #a7f3d0 !important;
+}
+
+.theme-light #chat-interface-root .bg-red-950\/30 {
+  background-color: #fee2e2 !important; /* red-100 */
+  color: #991b1b !important; /* red-800 */
+  border-color: #fecaca !important;
+}
+
+/* Loading writing state container style override */
+.theme-light #chat-interface-root .bg-slate-900.rounded-tl-none {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+}
+
+/* Lower Control panel shortcuts container style override */
+.theme-light #chat-interface-root .bg-gradient-to-t.from-slate-950 {
+  background-color: #ffffff !important;
+  background-image: none !important;
+  border-color: #e2e8f0 !important;
+}
+
+.theme-light #chat-interface-root .text-slate-350 {
+  color: #475569 !important;
+}
+
+/* Shortcut dynamic template buttons style override */
+.theme-light #chat-interface-root .bg-slate-900\/55,
+.theme-light #chat-interface-root .bg-slate-900\/50,
+.theme-light #chat-interface-root button.whitespace-nowrap {
+  background-color: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #334155 !important;
+}
+
+.theme-light #chat-interface-root button.whitespace-nowrap:hover {
+  background-color: #e2e8f0 !important;
+  color: #0f172a !important;
+  border-color: #94a3b8 !important;
+}
+
+/* Form inputs styling details */
+.theme-light #chat-interface-root form input {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+
+.theme-light #chat-interface-root form input::placeholder {
+  color: #94a3b8 !important;
+}
+
+.theme-light #chat-interface-root .text-slate-650 {
+  color: #94a3b8 !important;
+}
+
+/* Absolute main dashboard workspace view selector styling details */
+.theme-light .flex-1.flex.flex-col.bg-slate-900 {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+}
+
+.theme-light .flex-1.flex.flex-col.bg-slate-900 h1,
+.theme-light .flex-1.flex.flex-col.bg-slate-900 h2,
+.theme-light .flex-1.flex.flex-col.bg-slate-900 h3,
+.theme-light .flex-1.flex.flex-col.bg-slate-900 h4 {
+  color: #0f172a !important;
+}
+
+/* ========================================================
+   WARGAFINANCE AI LIGHT THEME HIGH CONTRAST CORRECTIONS
+   ======================================================== */
+
+/* Force user chat bubbles text and all nested tags to pristine bright white */
+.theme-light #chat-interface-root .bg-emerald-700,
+.theme-light #chat-interface-root .bg-emerald-700 *,
+.theme-light #chat-interface-root [class*="bg-emerald-"] *,
+.theme-light #chat-interface-root .bg-emerald-700 .text-slate-100,
+.theme-light #chat-interface-root .bg-emerald-700 p.text-slate-100,
+.theme-light #chat-interface-root .bg-emerald-700 p,
+.theme-light #chat-interface-root .bg-emerald-700 span,
+.theme-light #chat-interface-root .bg-emerald-700 strong {
+  color: #ffffff !important;
+}
+
+/* Force guide "Berikutnya" (Next) active buttons to gorgeous bright primary teal backgrounds with white text */
+.theme-light #chat-interface-root .bg-teal-950,
+.theme-light #chat-interface-root .bg-teal-950 *,
+.theme-light #chat-interface-root .bg-teal-900,
+.theme-light #chat-interface-root .bg-teal-900 * {
+  color: #ffffff !important;
+  background-color: #0d9488 !important; 
+  border-color: #0f766e !important;
+}
+
+/* Ensure nice active touch state and hover on guidance triggers */
+.theme-light #chat-interface-root .bg-teal-950:hover,
+.theme-light #chat-interface-root .bg-teal-900:hover {
+  background-color: #0f766e !important;
+  color: #ffffff !important;
+}
+
+
+
