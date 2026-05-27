@@ -237,7 +237,7 @@ export default function DashboardUI() {
     <div className="flex-1 flex flex-col h-full bg-slate-900 text-slate-100 overflow-y-auto p-4 sm:p-6 space-y-6">
       
       {/* PROFILE HEADER COCKPIT */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-gradient-to-tr from-slate-950 via-slate-950 to-emerald-950/20 p-5 border border-slate-800 rounded-3xl">
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-linear-to-tr from-slate-950 via-slate-950 to-emerald-950/20 p-5 border border-slate-800 rounded-3xl">
         <div className="space-y-1">
           <span className="text-[10px] font-mono tracking-widest font-black text-teal-400 uppercase block">Kabin Finansial UMKM</span>
           <h1 className="text-xl font-extrabold tracking-tight text-white flex flex-wrap items-center gap-2">
@@ -263,7 +263,7 @@ export default function DashboardUI() {
             placeholder="Ketik target baru..."
             value={targetInput}
             onChange={(e) => setTargetInput(e.target.value.replace(/\D/g, ""))}
-            className="bg-slate-950 border border-slate-850 text-white rounded-xl px-2.5 py-1 text-xs focus:outline-none w-28 focus:border-emerald-500 transition-colors"
+            className="bg-slate-950 border border-slate-800 text-white rounded-xl px-2.5 py-1 text-xs focus:outline-none w-28 focus:border-emerald-500 transition-colors"
           />
           <button
             type="submit"
@@ -275,7 +275,7 @@ export default function DashboardUI() {
       </div>
 
       {/* DUAL MODE VIEW TAB SWITCH */}
-      <div className="flex border-b border-slate-850">
+      <div className="flex border-b border-slate-800">
         <button
           onClick={() => setActiveSubTab("ikhtisar")}
           className={`px-5 py-3 text-xs font-bold transition-all relative cursor-pointer ${
@@ -286,7 +286,7 @@ export default function DashboardUI() {
         >
           <div className="flex items-center space-x-2">
             <BarChart3 className="h-4 w-4" />
-            <span>📊 Ikhtisar Analitika Holistik</span>
+            <span>Ikhtisar Analitika Holistik</span>
           </div>
           {activeSubTab === "ikhtisar" && (
             <motion.div layoutId="subTabLine" className="absolute bottom-0 inset-x-0 h-0.5 bg-emerald-500" />
@@ -303,7 +303,7 @@ export default function DashboardUI() {
         >
           <div className="flex items-center space-x-2">
             <Clock className="h-4 w-4" />
-            <span>🕰️ History Catatan Harian</span>
+            <span>History Catatan Harian</span>
           </div>
           {activeSubTab === "historis" && (
             <motion.div layoutId="subTabLine" className="absolute bottom-0 inset-x-0 h-0.5 bg-emerald-500" />
@@ -317,7 +317,7 @@ export default function DashboardUI() {
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             
             {/* Metric 1: Total Pemasukan */}
-            <div className="bg-slate-950 p-4.5 rounded-2xl border border-slate-850 flex items-start justify-between relative overflow-hidden">
+            <div className="bg-slate-950 p-4.5 rounded-2xl border border-slate-800 flex items-start justify-between relative overflow-hidden">
               <div className="space-y-1">
                 <span className="text-[10px] text-slate-450 uppercase tracking-widest block font-extrabold">Total Penjualan</span>
                 <h3 className="text-lg font-black text-emerald-400">{formatIDR(totalPemasukan)}</h3>
@@ -329,7 +329,7 @@ export default function DashboardUI() {
             </div>
 
             {/* Metric 2: Total Pengeluaran */}
-            <div className="bg-slate-950 p-4.5 rounded-2xl border border-slate-850 flex items-start justify-between relative overflow-hidden">
+            <div className="bg-slate-950 p-4.5 rounded-2xl border border-slate-800 flex items-start justify-between relative overflow-hidden">
               <div className="space-y-1">
                 <span className="text-[10px] text-slate-450 uppercase tracking-widest block font-extrabold">Total Pengeluaran</span>
                 <h3 className="text-lg font-black text-red-400">{formatIDR(totalPengeluaran)}</h3>
@@ -341,7 +341,7 @@ export default function DashboardUI() {
             </div>
 
             {/* Metric 3: Untung Bersih harian */}
-            <div className="bg-slate-950 p-4.5 rounded-2xl border border-slate-850 flex items-start justify-between relative overflow-hidden">
+            <div className="bg-slate-950 p-4.5 rounded-2xl border border-slate-800 flex items-start justify-between relative overflow-hidden">
               <div className="space-y-1">
                 <span className="text-[10px] text-slate-450 uppercase tracking-widest block font-extrabold">Keuntungan Bersih</span>
                 <h3 className={`text-lg font-black ${labaBersihReal >= 0 ? "text-teal-300" : "text-rose-400"}`}>
@@ -355,7 +355,7 @@ export default function DashboardUI() {
             </div>
 
             {/* Metric 4: Progress Target */}
-            <div className="bg-slate-950 border border-slate-850 p-4.5 rounded-2xl relative flex flex-col justify-between">
+            <div className="bg-slate-950 border border-slate-800 p-4.5 rounded-2xl relative flex flex-col justify-between">
               <div className="flex justify-between items-center text-[10px] text-slate-450 uppercase font-black tracking-widest">
                 <span>Pencapaian Target</span>
                 <span className="text-emerald-400 font-bold">{progressPercent}%</span>
@@ -364,7 +364,7 @@ export default function DashboardUI() {
               <div className="space-y-2 mt-2">
                 <div className="w-full bg-slate-900 h-2.5 border border-slate-800 rounded-full overflow-hidden">
                   <div 
-                    className="bg-gradient-to-r from-emerald-500 to-teal-400 h-full transition-all duration-500"
+                    className="bg-linear-to-r from-emerald-500 to-teal-400 h-full transition-all duration-500"
                     style={{ width: `${progressPercent}%` }}
                   ></div>
                 </div>
@@ -381,7 +381,7 @@ export default function DashboardUI() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
             
             {/* Column 1: AI Advisor Diagnosis */}
-            <div className="lg:col-span-4 bg-slate-950 border border-slate-850 p-5 rounded-2xl space-y-4 flex flex-col justify-between">
+            <div className="lg:col-span-4 bg-slate-950 border border-slate-800 p-5 rounded-2xl space-y-4 flex flex-col justify-between">
               <div className="space-y-3">
                 <div className="flex items-center space-x-2 text-xs font-bold text-amber-400 bg-amber-950/20 border border-amber-900/40 p-2 rounded-xl">
                   <Sparkles className="h-4 w-4 animate-pulse text-amber-400 shrink-0" />
@@ -410,7 +410,7 @@ export default function DashboardUI() {
             </div>
 
             {/* Column 2: Pure Visual SVG Bar charts representation of Categories */}
-            <div className="lg:col-span-8 bg-slate-950 border border-slate-850 p-5 rounded-2xl space-y-4">
+            <div className="lg:col-span-8 bg-slate-950 border border-slate-800 p-5 rounded-2xl space-y-4">
               <div className="flex justify-between items-center pb-2.5 border-b border-slate-900">
                 <div>
                   <h4 className="text-xs font-extrabold text-white">Proporsional Struktur Kasir</h4>
@@ -422,12 +422,12 @@ export default function DashboardUI() {
               </div>
 
               {/* Pure SVG responsive bar representation */}
-              <div className="h-44 flex items-end justify-around pt-6 pb-2 px-4 bg-slate-900/30 border border-slate-850 rounded-xl relative">
+              <div className="h-44 flex items-end justify-around pt-6 pb-2 px-4 bg-slate-900/30 border border-slate-800 rounded-xl relative">
                 
                 {/* Horizontal Grid guidelines */}
-                <div className="absolute inset-x-0 top-1/4 border-t border-slate-850/40 pointer-events-none"></div>
-                <div className="absolute inset-x-0 top-2/4 border-t border-slate-850/40 pointer-events-none"></div>
-                <div className="absolute inset-x-0 top-3/4 border-t border-slate-850/40 pointer-events-none"></div>
+                <div className="absolute inset-x-0 top-1/4 border-t border-slate-800/40 pointer-events-none"></div>
+                <div className="absolute inset-x-0 top-2/4 border-t border-slate-800/40 pointer-events-none"></div>
+                <div className="absolute inset-x-0 top-3/4 border-t border-slate-800/40 pointer-events-none"></div>
 
                 {transactions.length === 0 ? (
                   <div className="absolute inset-0 flex items-center justify-center text-xs text-slate-500 italic pb-5">
@@ -506,7 +506,7 @@ export default function DashboardUI() {
           </div>
 
           {/* LOWER PANEL: TRANSACTION LEDGER WITH MANUAL INPUTS */}
-          <div className="bg-slate-950 border border-slate-850 p-5 rounded-3xl space-y-5">
+          <div className="bg-slate-950 border border-slate-800 p-5 rounded-3xl space-y-5">
             
             {/* Action headers bar */}
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-slate-900">
@@ -534,7 +534,7 @@ export default function DashboardUI() {
                   animate={{ opacity: 1, height: "auto" }}
                   exit={{ opacity: 0, height: 0 }}
                   onSubmit={handleAddManual}
-                  className="bg-slate-900/60 p-4 rounded-2xl border border-slate-850 grid grid-cols-1 md:grid-cols-12 gap-4 overflow-hidden"
+                  className="bg-slate-900/60 p-4 rounded-2xl border border-slate-800 grid grid-cols-1 md:grid-cols-12 gap-4 overflow-hidden"
                 >
                   <div className="md:col-span-3 space-y-1">
                     <label className="text-[10px] font-bold text-slate-400 uppercase">Deskripsi Transaksi</label>
@@ -625,7 +625,7 @@ export default function DashboardUI() {
             </AnimatePresence>
 
             {/* LEDGER FILTER DRUM CONTROLS */}
-            <div className="flex flex-wrap items-center gap-3 bg-slate-900/40 p-3 rounded-2xl border border-slate-850">
+            <div className="flex flex-wrap items-center gap-3 bg-slate-900/40 p-3 rounded-2xl border border-slate-800">
               <div className="flex items-center space-x-2 text-slate-500 shrink-0">
                 <Filter className="h-4 w-4" />
                 <span className="text-[10px] uppercase font-bold tracking-wider font-mono">Saring Jurnal:</span>
@@ -671,9 +671,9 @@ export default function DashboardUI() {
             </div>
 
             {/* ACTUAL FILTERED METRICS DATA LIST */}
-            <div className="overflow-x-auto border border-slate-850 rounded-2xl max-h-[380px] overflow-y-auto scrollbar-thin scrollbar-thumb-slate-800 scrollbar-track-transparent">
+            <div className="overflow-x-auto border border-slate-800 rounded-2xl max-h-[380px] overflow-y-auto scrollbar-thin scrollbar-thumb-slate-800 scrollbar-track-transparent">
               <table className="w-full text-left text-xs border-collapse font-sans relative">
-                <thead className="sticky top-0 z-10 bg-slate-900 border-b border-slate-850 text-slate-450 uppercase tracking-wider font-mono font-black text-[9px] h-11 shadow-[0_1px_3px_rgba(0,0,0,0.4)]">
+                <thead className="sticky top-0 z-10 bg-slate-900 border-b border-slate-800 text-slate-450 uppercase tracking-wider font-mono font-black text-[9px] h-11 shadow-[0_1px_3px_rgba(0,0,0,0.4)]">
                   <tr>
                     <th className="px-4">Tanggal Rekor</th>
                     <th className="px-4">Uraian / Deskripsi</th>
@@ -682,7 +682,7 @@ export default function DashboardUI() {
                     <th className="px-4 text-center">Aksi Hapus</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-850 bg-slate-950/20 text-slate-300">
+                <tbody className="divide-y divide-slate-800 bg-slate-950/20 text-slate-300">
                   {filteredList.length === 0 ? (
                     <tr>
                       <td colSpan={5} className="px-4 py-8 text-center text-slate-500 italic">
@@ -747,7 +747,7 @@ export default function DashboardUI() {
       ) : (
         /* DAILY HISTORY GROUPING VIEW MODULE (TAMBAHKAN MENU UNTUK HISTORY HARIAN) */
         <div className="space-y-6">
-          <div className="bg-slate-950 border border-slate-850 p-5 rounded-3xl space-y-2">
+          <div className="bg-slate-950 border border-slate-800 p-5 rounded-3xl space-y-2">
             <h3 className="text-sm font-extrabold text-white flex items-center gap-1.5">
               <Calendar className="h-4.5 w-4.5 text-emerald-400" />
               <span>Sirkulasi Rekap History Harian</span>
@@ -758,7 +758,7 @@ export default function DashboardUI() {
           </div>
 
           {dailyHistoryGroups.length === 0 ? (
-            <div className="bg-slate-950 border border-slate-850 p-10 rounded-3xl text-center text-slate-500 italic text-xs">
+            <div className="bg-slate-950 border border-slate-800 p-10 rounded-3xl text-center text-slate-500 italic text-xs">
               Belum ada history transaksi tercatat. Mulailah mengetikkan jualan via menu Chat asisten atau tambah manual!
             </div>
           ) : (
@@ -773,11 +773,11 @@ export default function DashboardUI() {
                     scroll-margin="20px"
                     initial={{ opacity: 0, y: 15 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="bg-slate-950 border border-slate-850 rounded-2xl overflow-hidden shadow-lg"
+                    className="bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden shadow-lg"
                   >
                     
                     {/* Header bar of the specific day */}
-                    <div className="bg-slate-900/90 border-b border-slate-850/80 px-4.5 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                    <div className="bg-slate-900/90 border-b border-slate-800/80 px-4.5 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                       <div className="space-y-1">
                         <span className="text-[10px] font-mono text-slate-500 uppercase font-black bg-slate-950 px-2 py-0.5 rounded border border-slate-800">
                           {group.date}
@@ -811,7 +811,7 @@ export default function DashboardUI() {
                       {group.transactions.map((tx) => (
                         <div 
                           key={tx.id}
-                          className="flex items-center justify-between p-3 bg-slate-900/40 hover:bg-slate-900/80 border border-slate-855 rounded-xl transition-all gap-4 text-xs"
+                          className="flex items-center justify-between p-3 bg-slate-900/40 hover:bg-slate-900/80 border border-slate-800 rounded-xl transition-all gap-4 text-xs"
                         >
                           <div className="space-y-1 flex-1 min-w-0">
                             <span className="font-bold text-white block truncate">{tx.deskripsi}</span>

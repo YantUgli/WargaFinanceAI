@@ -112,7 +112,6 @@ body:has(.theme-light) {
 .theme-light .bg-slate-900\/75,
 .theme-light .bg-slate-900\/80,
 .theme-light .bg-slate-900\/90,
-.theme-light .bg-slate-850,
 .theme-light .bg-slate-800,
 .theme-light .bg-slate-905 {
   background-color: #f1f5f9 !important; /* slate-100 */
@@ -137,7 +136,12 @@ body:has(.theme-light) {
 .theme-light .bg-gradient-to-t.from-slate-950,
 .theme-light .bg-gradient-to-tr.from-slate-950,
 .theme-light .bg-gradient-to-r.from-indigo-950\/40,
-.theme-light .bg-gradient-to-tr.from-slate-950\/20 {
+.theme-light .bg-gradient-to-tr.from-slate-950\/20,
+.theme-light .bg-linear-to-r.from-indigo-950,
+.theme-light .bg-linear-to-t.from-slate-950,
+.theme-light .bg-linear-to-tr.from-slate-950,
+.theme-light .bg-linear-to-r.from-indigo-950\/40,
+.theme-light .bg-linear-to-tr.from-slate-950\/20 {
   background-color: #ffffff !important;
   background-image: none !important;
   color: #0f172a !important;
@@ -159,10 +163,9 @@ body:has(.theme-light) {
 
 /* Override borders */
 .theme-light .border-slate-800,
-.theme-light .border-slate-850,
-.theme-light .border-slate-850\/40,
-.theme-light .border-slate-850\/65,
-.theme-light .border-slate-850\/60,
+.theme-light .border-slate-800\/40,
+.theme-light .border-slate-800\/65,
+.theme-light .border-slate-800\/60,
 .theme-light .border-slate-900,
 .theme-light .border-slate-905,
 .theme-light .border-slate-950 {
@@ -224,6 +227,9 @@ body:has(.theme-light) {
 }
 
 /* Protect components that strictly require deep colors or white text (buttons, badges) */
+.theme-light .bg-linear-to-r,
+.theme-light .bg-linear-to-br,
+.theme-light .bg-linear-to-tr.from-emerald-600,
 .theme-light .bg-emerald-700,
 .theme-light .bg-emerald-600,
 .theme-light .bg-teal-650,
@@ -238,6 +244,9 @@ body:has(.theme-light) {
   color: #ffffff !important;
 }
 
+.theme-light .bg-linear-to-r *,
+.theme-light .bg-linear-to-br *,
+.theme-light .bg-linear-to-tr.from-emerald-600 *,
 .theme-light .bg-emerald-700 *,
 .theme-light .bg-emerald-600 *,
 .theme-light .bg-teal-650 *,
@@ -259,6 +268,14 @@ body:has(.theme-light) {
 .theme-light .bg-indigo-600 .text-white,
 .theme-light .text-white-pure {
   color: #ffffff !important;
+}
+
+/* Ensure gradient text clips correctly and remains transparent in light mode */
+.theme-light .bg-clip-text,
+.theme-light [class*="bg-clip-text"] {
+  color: transparent !important;
+  background-clip: text !important;
+  -webkit-background-clip: text !important;
 }
 
 /* Handle input placeholder and custom controls in light mode */
@@ -295,6 +312,91 @@ body:has(.theme-light) {
 }
 
 /* ========================================================
+   EDUCATION MODULE RICH CARDS (GRADIENT COVERS) LIGHT THEME FIXES
+   ======================================================== */
+
+/* Ensure the dark color gradient thumbnails and module detail header fields keep their original text contrast */
+.theme-light [id^="module-card-"] .bg-linear-to-br,
+.theme-light #education-root .bg-linear-to-br {
+  color: #ffffff !important;
+}
+
+/* Ensure the title, description and all normal texts inside the persistent dark header stay perfectly white/readable */
+.theme-light [id^="module-card-"] .bg-linear-to-br h4,
+.theme-light [id^="module-card-"] .bg-linear-to-br h2,
+.theme-light [id^="module-card-"] .bg-linear-to-br p,
+.theme-light #education-root .bg-linear-to-br h4,
+.theme-light #education-root .bg-linear-to-br h2,
+.theme-light #education-root .bg-linear-to-br p,
+.theme-light #education-root .bg-linear-to-br .text-white,
+.theme-light #education-root .bg-linear-to-br .text-white *,
+.theme-light #education-root .bg-linear-to-br .text-slate-100,
+.theme-light #education-root .bg-linear-to-br .text-slate-200 {
+  color: #ffffff !important;
+}
+
+/* Dynamic Hover effects for headings inside the gradient cover block */
+.theme-light [id^="module-card-"]:hover h4 {
+  color: #6ee7b7 !important; /* emerald-300 */
+}
+
+/* Specific fix for LULUS KELAS badge to have bold dark text for perfect contrast on light green background */
+.theme-light [id^="module-card-"] .bg-linear-to-br .bg-emerald-500,
+.theme-light #education-root .bg-linear-to-br .bg-emerald-500 {
+  background-color: #10b981 !important; /* light green layout */
+  color: #022c22 !important; /* deep dark green text */
+}
+
+.theme-light [id^="module-card-"] .bg-linear-to-br .bg-emerald-500 *,
+.theme-light #education-root .bg-linear-to-br .bg-emerald-500 * {
+  color: #022c22 !important;
+}
+
+/* Specific fix for the Difficulty and Duration badges inside module cards to have semi-transparent slate background and white/light text */
+.theme-light [id^="module-card-"] .bg-linear-to-br .bg-slate-900\/60,
+.theme-light #education-root .bg-linear-to-br .bg-slate-900\/60 {
+  background-color: rgba(15, 23, 42, 0.7) !important;
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.theme-light [id^="module-card-"] .bg-linear-to-br .bg-slate-900\/40,
+.theme-light #education-root .bg-linear-to-br .bg-slate-900\/40 {
+  background-color: rgba(15, 23, 42, 0.45) !important;
+  color: #e2e8f0 !important;
+}
+
+.theme-light [id^="module-card-"] .bg-linear-to-br .bg-slate-900\/60 *,
+.theme-light #education-root .bg-linear-to-br .bg-slate-900\/60 * {
+  color: #ffffff !important;
+}
+
+.theme-light [id^="module-card-"] .bg-linear-to-br .bg-slate-900\/40 *,
+.theme-light #education-root .bg-linear-to-br .bg-slate-900\/40 * {
+  color: #e2e8f0 !important;
+}
+
+/* For the detail page banner black overlays badges */
+.theme-light #education-root .bg-linear-to-br .bg-black\/35 {
+  background-color: rgba(0, 0, 0, 0.35) !important;
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.theme-light #education-root .bg-linear-to-br .bg-black\/35 * {
+  color: #ffffff !important;
+}
+
+.theme-light #education-root .bg-linear-to-br .bg-black\/20 {
+  background-color: rgba(0, 0, 0, 0.2) !important;
+  color: #f1f5f9 !important;
+}
+
+.theme-light #education-root .bg-linear-to-br .bg-black\/20 * {
+  color: #f1f5f9 !important;
+}
+
+/* ========================================================
    WARGAFINANCE AI DYNAMIC WILDCARD & TABLE OVERRIDES
    ======================================================== */
 
@@ -302,7 +404,6 @@ body:has(.theme-light) {
 .theme-light [class*="border-slate-8"],
 .theme-light [class*="border-slate-9"],
 .theme-light [class*="border-slate-7"],
-.theme-light [class*="border-slate-850"],
 .theme-light [class*="border-white/"] {
   border-color: #cbd5e1 !important; /* slate-300 */
 }
@@ -456,8 +557,7 @@ body:has(.theme-light) {
 }
 
 /* AI Message bubble override */
-.theme-light #chat-interface-root .bg-slate-900.border-slate-855,
-.theme-light #chat-interface-root .bg-slate-900.border-slate-850 {
+.theme-light #chat-interface-root .bg-slate-900.border-slate-800 {
   background-color: #ffffff !important;
   border-color: #e2e8f0 !important;
   color: #0f172a !important;

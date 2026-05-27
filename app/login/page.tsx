@@ -69,7 +69,7 @@ export default function LoginPage() {
 
         {/* Logo and Titles */}
         <div className="space-y-2 text-center">
-          <div className="h-10 w-10 flex items-center justify-center rounded-xl bg-gradient-to-tr from-emerald-650 to-teal-500 text-white shadow-lg shadow-emerald-900/30 mx-auto">
+          <div className="h-10 w-10 flex items-center justify-center rounded-xl bg-linear-to-tr from-emerald-600 to-teal-500 text-white shadow-lg shadow-emerald-900/30 mx-auto">
             <Wallet className="h-5.5 w-5.5" />
           </div>
           <div className="space-y-1">
@@ -91,8 +91,8 @@ export default function LoginPage() {
         )}
 
         {successMsg && (
-          <div className={`p-4 ${isDark ? "bg-emerald-950/30 border-emerald-500/20 text-emerald-350" : "bg-emerald-100 border-emerald-300 text-emerald-850"} border text-xs rounded-xl flex items-start gap-2 max-w-full`}>
-            <ShieldCheck className={`h-4.5 w-4.5 shrink-0 mt-0.5 ${isDark ? "text-emerald-400" : "text-emerald-650"}`} />
+          <div className={`p-4 ${isDark ? "bg-emerald-950/30 border-emerald-500/20 text-emerald-300" : "bg-emerald-100 border-emerald-300 text-emerald-800"} border text-xs rounded-xl flex items-start gap-2 max-w-full`}>
+            <ShieldCheck className={`h-4.5 w-4.5 shrink-0 mt-0.5 ${isDark ? "text-emerald-400" : "text-emerald-600"}`} />
             <span>{successMsg}</span>
           </div>
         )}
@@ -110,7 +110,7 @@ export default function LoginPage() {
                 placeholder="Contoh: budi@wargafinance.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className={`w-full ${isDark ? "bg-slate-950 border-slate-800 text-white focus:border-emerald-555" : "bg-slate-105 border-slate-300 text-slate-900 focus:border-emerald-600"} border text-xs rounded-xl pl-10 pr-4 py-3 focus:outline-none transition-colors`}
+                className={`w-full ${isDark ? "bg-slate-950 border-slate-800 text-white focus:border-emerald-500" : "bg-slate-100 border-slate-300 text-slate-900 focus:border-emerald-600"} border text-xs rounded-xl pl-10 pr-4 py-3 focus:outline-none transition-colors`}
                 required
               />
             </div>
@@ -127,7 +127,7 @@ export default function LoginPage() {
                 placeholder="Masukkan password..."
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className={`w-full ${isDark ? "bg-slate-950 border-slate-800 text-white focus:border-emerald-555" : "bg-slate-105 border-slate-300 text-slate-900 focus:border-emerald-600"} border text-xs rounded-xl pl-10 pr-4 py-3 focus:outline-none transition-colors`}
+                className={`w-full ${isDark ? "bg-slate-950 border-slate-800 text-white focus:border-emerald-500" : "bg-slate-100 border-slate-300 text-slate-900 focus:border-emerald-600"} border text-xs rounded-xl pl-10 pr-4 py-3 focus:outline-none transition-colors`}
                 required
               />
             </div>
@@ -135,7 +135,7 @@ export default function LoginPage() {
 
           <button
             type="submit"
-            className="w-full bg-gradient-to-r from-emerald-600 to-teal-500 hover:opacity-95 text-white font-extrabold text-xs py-3 rounded-xl transition-all hover:scale-[1.01] cursor-pointer shadow-md shadow-emerald-950/20"
+            className="w-full bg-linear-to-r from-emerald-600 to-teal-500 hover:opacity-95 text-white font-extrabold text-xs py-3 rounded-xl transition-all hover:scale-[1.01] cursor-pointer shadow-md shadow-emerald-950/20"
           >
             Masuk Toko Saya 🔒
           </button>
@@ -151,7 +151,7 @@ export default function LoginPage() {
 
         {/* Change Page option Link */}
         <div className="text-center pt-2">
-          <span className={`text-xs ${isDark ? "text-slate-555" : "text-slate-500"}`}>Belum punya akun? </span>
+          <span className={`text-xs ${isDark ? "text-slate-500" : "text-slate-500"}`}>Belum punya akun? </span>
           <Link href="/register" className="text-xs text-teal-600 hover:text-teal-700 font-bold underline transition-colors">
             Daftar GRATIS Disini
           </Link>

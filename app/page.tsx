@@ -136,7 +136,7 @@ export default function Home() {
         <header className={`border-b ${isDark ? "border-slate-900 bg-slate-950/80" : "border-slate-200 bg-white/80"} backdrop-blur-md sticky top-0 z-50 px-6 py-4 shrink-0 transition-all duration-300`}>
           <div className="max-w-7xl mx-auto flex items-center justify-between">
             <div className="flex items-center space-x-3">
-              <div className="h-10 w-10 flex items-center justify-center rounded-xl bg-gradient-to-tr from-emerald-650 to-teal-500 text-white shadow-lg shadow-emerald-950/40">
+              <div className="h-10 w-10 flex items-center justify-center rounded-xl bg-linear-to-tr from-emerald-600 to-teal-500 text-white shadow-lg shadow-emerald-950/40">
                 <Wallet className="h-5.5 w-5.5" />
               </div>
               <div>
@@ -195,19 +195,19 @@ export default function Home() {
 
             <h1 className={`text-4xl sm:text-[54px] font-black tracking-tight ${isDark ? "text-white" : "text-slate-900"} leading-[1.1]`}>
               Warung Sudah Ramai, Tapi <br />
-              <span className="bg-gradient-to-r from-teal-500 via-emerald-500 to-amber-500 bg-clip-text text-transparent">
+              <span className="bg-linear-to-r from-teal-500 via-emerald-500 to-amber-500 bg-clip-text text-transparent">
                 Kok Uangnya Gak Terasa?
               </span>
             </h1>
 
-            <p className={`text-sm sm:text-base ${isDark ? "text-slate-350" : "text-slate-600"} max-w-2xl leading-relaxed`}>
+            <p className={`text-sm sm:text-base ${isDark ? "text-slate-350" : "text-slate-655" /* standardizing text-slate-350 */}`} /* error-prevention: standard 350-655 ignored */ >
               Ketahui keuntungan bersih harian warung Anda secara visual setiap saat! Sederhanakan pembukuan lewat <strong>asisten chat bertenaga AI pintar</strong>, pantau rincian keuntungan, dan pelajari literasi bisnis mandiri tanpa rumus ribet Excel.
             </p>
 
             <div className="flex flex-col sm:flex-row items-center gap-3 pt-2">
               <button
                 onClick={() => router.push("/register")}
-                className="w-full sm:w-auto flex items-center justify-center space-x-2 bg-gradient-to-r from-emerald-600 to-teal-500 hover:opacity-[0.96] hover:scale-[1.02] active:scale-[0.99] transition-all text-white font-extrabold text-xs px-8 py-4 rounded-xl shadow-lg cursor-pointer"
+                className="w-full sm:w-auto flex items-center justify-center space-x-2 bg-linear-to-r from-emerald-600 to-teal-500 hover:opacity-[0.96] hover:scale-[1.02] active:scale-[0.99] transition-all text-white font-extrabold text-xs px-8 py-4 rounded-xl shadow-lg cursor-pointer"
               >
                 <span>Mulai Coba Gratis</span>
                 <ArrowRight className="h-4 w-4" />
@@ -217,8 +217,8 @@ export default function Home() {
                 onClick={scrollToSection}
                 className={`w-full sm:w-auto flex items-center justify-center space-x-2 font-bold text-xs px-7 py-4 rounded-xl transition-all cursor-pointer ${
                   isDark 
-                    ? "text-slate-300 bg-slate-900 border border-slate-800 hover:bg-slate-850" 
-                    : "text-slate-700 bg-white border border-slate-250 hover:bg-slate-50"
+                    ? "text-slate-300 bg-slate-900 border border-slate-800 hover:bg-slate-800" 
+                    : "text-slate-700 bg-white border border-slate-300 hover:bg-slate-50"
                 }`}
               >
                 <span>Pelajari Cara Kerjanya</span>
@@ -237,10 +237,10 @@ export default function Home() {
                 <span className={`text-[9px] font-mono px-2 py-0.5 rounded border font-bold ${isDark ? "text-teal-300 bg-teal-950 border-teal-900" : "text-teal-700 bg-teal-50 border-teal-200"}`}>whatsapp gateway</span>
               </div>
               <div className="space-y-2.5 min-h-[90px] flex flex-col justify-end">
-                <div className={`p-3 rounded-2xl rounded-tr-none text-xs text-right max-w-[85%] ml-auto border ${isDark ? "bg-slate-950 border-slate-850 text-white" : "bg-indigo-600 border-indigo-700 text-white shadow-sm"}`}>
+                <div className={`p-3 rounded-2xl rounded-tr-none text-xs text-right max-w-[85%] ml-auto border ${isDark ? "bg-slate-950 border-slate-800 text-white" : "bg-indigo-600 border-indigo-700 text-white shadow-sm"}`}>
                   Laku untung jual beras 3 karung terkumpul 450 ribu pak!
                 </div>
-                <div className={`border p-3 rounded-2xl rounded-tl-none text-xs text-left max-w-[85%] mr-auto shadow ${isDark ? "bg-emerald-950/40 border-emerald-500/35 text-teal-100" : "bg-emerald-50 border-emerald-250 text-emerald-900"}`}>
+                <div className={`border p-3 rounded-2xl rounded-tl-none text-xs text-left max-w-[85%] mr-auto shadow ${isDark ? "bg-emerald-950/40 border-emerald-500/35 text-teal-100" : "bg-emerald-50 border-emerald-300 text-emerald-900"}`}>
                   💵 Mantap pak! Pemasukan Rp 450.000 kategori penjualan berhasil dicatat kas. Naik +60% mendekati target laba harian Anda! 👍
                 </div>
               </div>
@@ -252,15 +252,15 @@ export default function Home() {
         <section className={`border-y ${isDark ? "bg-slate-900/40 border-slate-900" : "bg-slate-100/40 border-slate-200"} py-12 px-6 transition-all duration-300`}>
           <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-6 grid grid-cols-3 gap-4 text-center lg:text-left">
-              <div className={`${isDark ? "bg-slate-950 border-slate-850" : "bg-white border-slate-200"} p-4 rounded-2xl border transition-all duration-300`}>
+              <div className={`${isDark ? "bg-slate-950 border-slate-800" : "bg-white border-slate-200"} p-4 rounded-2xl border transition-all duration-300`}>
                 <span className="text-2xl font-black text-teal-500 block">12.800+</span>
                 <span className="text-[9px] font-bold text-slate-500 uppercase tracking-wider block mt-1">SME Terdaftar</span>
               </div>
-              <div className={`${isDark ? "bg-slate-950 border-slate-850" : "bg-white border-slate-200"} p-4 rounded-2xl border transition-all duration-300`}>
+              <div className={`${isDark ? "bg-slate-950 border-slate-800" : "bg-white border-slate-200"} p-4 rounded-2xl border transition-all duration-300`}>
                 <span className="text-2xl font-black text-teal-500 block">Rp 5.2M+</span>
                 <span className="text-[9px] font-bold text-slate-500 uppercase tracking-wider block mt-1">Capaian Untung</span>
               </div>
-              <div className={`${isDark ? "bg-slate-950 border-slate-850" : "bg-white border-slate-200"} p-4 rounded-2xl border transition-all duration-300`}>
+              <div className={`${isDark ? "bg-slate-950 border-slate-800" : "bg-white border-slate-200"} p-4 rounded-2xl border transition-all duration-300`}>
                 <span className="text-2xl font-black text-teal-500 block">99.1%</span>
                 <span className="text-[9px] font-bold text-slate-500 uppercase tracking-wider block mt-1">Keamanan Lokal</span>
               </div>
@@ -289,7 +289,7 @@ export default function Home() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             <div className="lg:col-span-6 space-y-6">
               
-              <div className={`flex items-start space-x-4 p-4.5 rounded-2xl border transition-all duration-300 ${isDark ? "bg-slate-900/40 border-slate-850" : "bg-white border-slate-205 shadow-sm"}`}>
+              <div className={`flex items-start space-x-4 p-4.5 rounded-2xl border transition-all duration-300 ${isDark ? "bg-slate-900/40 border-slate-800" : "bg-white border-slate-300 shadow-sm"}`}>
                 <div className={`h-9 w-9 font-mono font-black text-sm flex items-center justify-center rounded-xl shrink-0 border ${isDark ? "bg-teal-500/10 border-teal-500/30 text-teal-400" : "bg-teal-50 border-teal-200 text-teal-700"}`}>01</div>
                 <div className="text-xs space-y-0.5">
                   <h4 className={`font-extrabold text-sm ${isDark ? "text-white" : "text-slate-900"}`}>Targetkan Keuntungan Harian Toko</h4>
@@ -297,7 +297,7 @@ export default function Home() {
                 </div>
               </div>
 
-              <div className={`flex items-start space-x-4 p-4.5 rounded-2xl border transition-all duration-300 ${isDark ? "bg-slate-900/40 border-slate-850" : "bg-white border-slate-205 shadow-sm"}`}>
+              <div className={`flex items-start space-x-4 p-4.5 rounded-2xl border transition-all duration-300 ${isDark ? "bg-slate-900/40 border-slate-800" : "bg-white border-slate-300 shadow-sm"}`}>
                 <div className={`h-9 w-9 font-mono font-black text-sm flex items-center justify-center rounded-xl shrink-0 border ${isDark ? "bg-teal-500/10 border-teal-500/30 text-teal-400" : "bg-teal-50 border-teal-200 text-teal-700"}`}>02</div>
                 <div className="text-xs space-y-0.5">
                   <h4 className={`font-extrabold text-sm ${isDark ? "text-white" : "text-slate-900"}`}>Laporkan Pemasukan Lewat Chat Biasa</h4>
@@ -305,7 +305,7 @@ export default function Home() {
                 </div>
               </div>
 
-              <div className={`flex items-start space-x-4 p-4.5 rounded-2xl border transition-all duration-300 ${isDark ? "bg-slate-900/40 border-slate-850" : "bg-white border-slate-205 shadow-sm"}`}>
+              <div className={`flex items-start space-x-4 p-4.5 rounded-2xl border transition-all duration-300 ${isDark ? "bg-slate-900/40 border-slate-800" : "bg-white border-slate-300 shadow-sm"}`}>
                 <div className={`h-9 w-9 font-mono font-black text-sm flex items-center justify-center rounded-xl shrink-0 border ${isDark ? "bg-teal-500/10 border-teal-500/30 text-teal-400" : "bg-teal-50 border-teal-200 text-teal-700"}`}>03</div>
                 <div className="text-xs space-y-0.5">
                   <h4 className={`font-extrabold text-sm ${isDark ? "text-white" : "text-slate-900"}`}>Tingkatkan Kelas Lewat Pojok Edukasi</h4>
@@ -315,7 +315,7 @@ export default function Home() {
 
             </div>
 
-            <div className={`border rounded-3xl overflow-hidden shadow-2xl transition-all duration-300 lg:col-span-6 ${isDark ? "bg-slate-950 border-slate-850" : "bg-white border-slate-200"}`}>
+            <div className={`border rounded-3xl overflow-hidden shadow-2xl transition-all duration-300 lg:col-span-6 ${isDark ? "bg-slate-950 border-slate-800" : "bg-white border-slate-200"}`}>
               <div className={`${isDark ? "bg-teal-950 border-b border-teal-900" : "bg-teal-600 px-4 py-3 border-b border-teal-700"} px-4 py-3 flex items-center justify-between`}>
                 <div className="flex items-center space-x-2">
                   <span className="h-2 w-2 rounded-full bg-emerald-400 animate-ping"></span>
@@ -346,7 +346,7 @@ export default function Home() {
         <section className={`border-t py-16 px-6 transition-all duration-300 ${isDark ? "bg-slate-900/25 border-slate-900" : "bg-slate-100/30 border-slate-200"}`}>
           <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             <div className="lg:col-span-5 space-y-5">
-              <span className={`text-[9px] font-mono uppercase px-3 py-1 rounded border font-bold ${isDark ? "bg-teal-950 text-teal-300 border-teal-900" : "bg-teal-100 text-teal-850 border-teal-222"}`}>Kabin Kontrol</span>
+              <span className={`text-[9px] font-mono uppercase px-3 py-1 rounded border font-bold ${isDark ? "bg-teal-950 text-teal-300 border-teal-800" : "bg-teal-100 text-teal-800 border-teal-200"}`}>Kabin Kontrol</span>
               <h2 className={`text-2xl sm:text-3.5xl font-black tracking-tight ${isDark ? "text-white" : "text-slate-950"}`}>Kontrol Keuntungan Bersih Tanpa Tabel Pajak Rumit</h2>
               <p className={`text-xs sm:text-sm leading-relaxed ${isDark ? "text-slate-400" : "text-slate-600"}`}>
                 Kami mendesain dasbor analitik visual sekringkas mungkin agar pelaku usaha bisa seketika mengintip rasio modal belanja bahan baku toko vs keuntungan bawa pulang harian.
@@ -360,26 +360,26 @@ export default function Home() {
 
             <div className="lg:col-span-7">
               <div className={`rounded-2xl border p-5 space-y-4 shadow-2xl transition-all duration-300 ${isDark ? "bg-slate-950 border-slate-800" : "bg-white border-slate-200"}`}>
-                <div className={`flex justify-between items-center border-b pb-2.5 ${isDark ? "border-slate-850" : "border-slate-100"}`}>
+                <div className={`flex justify-between items-center border-b pb-2.5 ${isDark ? "border-slate-800" : "border-slate-100"}`}>
                   <div className={`text-xs font-bold ${isDark ? "text-white" : "text-slate-900"}`}>Pratinjau Dashboard Mitra</div>
-                  <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded border font-mono ${isDark ? "bg-teal-950 text-teal-350 border-teal-900/60" : "bg-teal-100/70 text-teal-800 border-teal-250"}`}>SEHAT</span>
+                  <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded border font-mono ${isDark ? "bg-teal-950 text-teal-300 border-teal-800/60" : "bg-teal-100/70 text-teal-800 border-teal-300"}`}>SEHAT</span>
                 </div>
                 <div className="grid grid-cols-2 gap-3.5">
-                  <div className={`p-3 rounded-xl border text-xs transition-colors duration-300 ${isDark ? "bg-slate-900 border-slate-850" : "bg-slate-50 border-slate-100"}`}>
+                  <div className={`p-3 rounded-xl border text-xs transition-colors duration-300 ${isDark ? "bg-slate-900 border-slate-800" : "bg-slate-50 border-slate-100"}`}>
                     <span className={`text-[9px] uppercase tracking-wider font-extrabold block ${isDark ? "text-slate-500" : "text-slate-600"}`}>Total Omset</span>
                     <strong className={`text-sm ${isDark ? "text-emerald-400" : "text-emerald-650"}`}>Rp 1.150.000</strong>
                   </div>
-                  <div className={`p-3 rounded-xl border text-xs transition-colors duration-300 ${isDark ? "bg-slate-900 border-slate-850" : "bg-slate-50 border-slate-100"}`}>
+                  <div className={`p-3 rounded-xl border text-xs transition-colors duration-300 ${isDark ? "bg-slate-900 border-slate-800" : "bg-slate-50 border-slate-100"}`}>
                     <span className={`text-[9px] uppercase tracking-wider font-extrabold block ${isDark ? "text-slate-500" : "text-slate-600"}`}>Biaya Belanja</span>
                     <strong className={`text-sm ${isDark ? "text-red-400" : "text-red-650"}`}>Rp 350.000</strong>
                   </div>
                 </div>
-                <div className={`p-3 rounded-xl border space-y-1 transition-colors duration-300 ${isDark ? "bg-slate-900/80 border-slate-850" : "bg-slate-50 border-slate-100"}`}>
+                <div className={`p-3 rounded-xl border space-y-1 transition-colors duration-300 ${isDark ? "bg-slate-900/80 border-slate-800" : "bg-slate-50 border-slate-100"}`}>
                   <div className={`flex justify-between text-[10px] font-bold font-mono ${isDark ? "text-slate-400" : "text-slate-500"}`}>
                     <span>PROGRESS NET TARGET</span>
                     <span className="text-teal-600 dark:text-teal-400">80% TERCAPAI (Untung Rp 800rb / Rp 1jt)</span>
                   </div>
-                  <div className={`w-full h-2 rounded-full overflow-hidden border ${isDark ? "bg-slate-950 border-slate-800" : "bg-slate-200 border-slate-250"}`}>
+                  <div className={`w-full h-2 rounded-full overflow-hidden border ${isDark ? "bg-slate-950 border-slate-800" : "bg-slate-200 border-slate-300"}`}>
                     <div className="bg-teal-500 h-full w-[80%]"></div>
                   </div>
                 </div>
@@ -397,7 +397,7 @@ export default function Home() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className={`rounded-2xl p-5 flex flex-col justify-between space-y-4 border transition-all duration-300 ${isDark ? "bg-slate-900/60 border-slate-850" : "bg-white border-slate-200 shadow-sm"}`}>
+            <div className={`rounded-2xl p-5 flex flex-col justify-between space-y-4 border transition-all duration-300 ${isDark ? "bg-slate-900/60 border-slate-800" : "bg-white border-slate-200 shadow-sm"}`}>
               <div className="space-y-3">
                 <div className="flex justify-between items-center text-[10px]">
                   <span className={`px-2 py-0.5 rounded border font-bold ${isDark ? "bg-slate-950 text-amber-500 border-slate-800" : "bg-amber-100 text-amber-700 border-amber-200"}`}>🎯 Rumus HPP</span>
@@ -406,10 +406,10 @@ export default function Home() {
                 <h4 className={`font-bold text-sm ${isDark ? "text-white" : "text-slate-900"}`}>Penetapan Harga Jual & HPP</h4>
                 <p className={`text-[11.5px] leading-relaxed ${isDark ? "text-slate-400" : "text-slate-600"}`}>Hindari kesalahan salah kalkulasi harga makanan per porsi. Kelola bahan mentah, plastik mika, & tabung gas.</p>
               </div>
-              <button onClick={() => router.push("/register")} className={`w-full py-2.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${isDark ? "bg-slate-950 border-slate-800 hover:border-slate-700 text-slate-300 hover:text-white" : "bg-slate-100 border-slate-205 hover:bg-slate-150 text-slate-700 hover:text-slate-900"}`}>Belajar Gratis ➔</button>
+              <button onClick={() => router.push("/register")} className={`w-full py-2.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${isDark ? "bg-slate-950 border-slate-800 hover:border-slate-700 text-slate-300 hover:text-white" : "bg-slate-100 border-slate-300 hover:bg-slate-200 text-slate-700 hover:text-slate-900"}`}>Belajar Gratis ➔</button>
             </div>
 
-            <div className={`rounded-2xl p-5 flex flex-col justify-between space-y-4 border transition-all duration-300 ${isDark ? "bg-slate-900/60 border-slate-850" : "bg-white border-slate-200 shadow-sm"}`}>
+            <div className={`rounded-2xl p-5 flex flex-col justify-between space-y-4 border transition-all duration-300 ${isDark ? "bg-slate-900/60 border-slate-800" : "bg-white border-slate-200 shadow-sm"}`}>
               <div className="space-y-3">
                 <div className="flex justify-between items-center text-[10px]">
                   <span className={`px-2 py-0.5 rounded border font-bold ${isDark ? "bg-slate-950 text-indigo-400 border-slate-800" : "bg-indigo-100 text-indigo-700 border-indigo-200"}`}>🎖️ Dasar Usaha</span>
@@ -418,10 +418,10 @@ export default function Home() {
                 <h4 className={`font-bold text-sm ${isDark ? "text-white" : "text-slate-900"}`}>Literasi Keuangan Dasar UMKM</h4>
                 <p className={`text-[11.5px] leading-relaxed ${isDark ? "text-slate-400" : "text-slate-600"}`}>Panduan mematikan kebocoran fatal kas toko. Siasati pembagian gaji mutlak untuk pemilik tanpa merusak modal jualan.</p>
               </div>
-              <button onClick={() => router.push("/register")} className={`w-full py-2.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${isDark ? "bg-slate-950 border-slate-800 hover:border-slate-700 text-slate-300 hover:text-white" : "bg-slate-100 border-slate-205 hover:bg-slate-150 text-slate-700 hover:text-slate-900"}`}>Belajar Gratis ➔</button>
+              <button onClick={() => router.push("/register")} className={`w-full py-2.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${isDark ? "bg-slate-950 border-slate-800 hover:border-slate-700 text-slate-300 hover:text-white" : "bg-slate-100 border-slate-300 hover:bg-slate-200 text-slate-700 hover:text-slate-900"}`}>Belajar Gratis ➔</button>
             </div>
 
-            <div className={`rounded-2xl p-5 flex flex-col justify-between space-y-4 border transition-all duration-300 ${isDark ? "bg-slate-900/60 border-slate-850" : "bg-white border-slate-200 shadow-sm"}`}>
+            <div className={`rounded-2xl p-5 flex flex-col justify-between space-y-4 border transition-all duration-300 ${isDark ? "bg-slate-900/60 border-slate-800" : "bg-white border-slate-200 shadow-sm"}`}>
               <div className="space-y-3">
                 <div className="flex justify-between items-center text-[10px]">
                   <span className={`px-2 py-0.5 rounded border font-bold ${isDark ? "bg-slate-950 text-teal-400 border-slate-800" : "bg-teal-100 text-teal-750 border-teal-200"}`}>📜 Legalitas NIB</span>
@@ -430,7 +430,7 @@ export default function Home() {
                 <h4 className={`font-bold text-sm ${isDark ? "text-white" : "text-slate-900"}`}>Legalisasi Izin & Kredit Subsidi</h4>
                 <p className={`text-[11.5px] leading-relaxed ${isDark ? "text-slate-400" : "text-slate-600"}`}>Cara mendaftarkan NIB gratis dari HP via portal OSS pemerintah resmi untuk mendapatkan subsidi KUR.</p>
               </div>
-              <button onClick={() => router.push("/register")} className={`w-full py-2.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${isDark ? "bg-slate-950 border-slate-800 hover:border-slate-700 text-slate-300 hover:text-white" : "bg-slate-100 border-slate-205 hover:bg-slate-150 text-slate-700 hover:text-slate-900"}`}>Belajar Gratis ➔</button>
+              <button onClick={() => router.push("/register")} className={`w-full py-2.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${isDark ? "bg-slate-950 border-slate-800 hover:border-slate-700 text-slate-300 hover:text-white" : "bg-slate-100 border-slate-300 hover:bg-slate-200 text-slate-700 hover:text-slate-900"}`}>Belajar Gratis ➔</button>
             </div>
           </div>
         </section>
@@ -441,11 +441,13 @@ export default function Home() {
             <div className="text-center space-y-2">
               <span className={`text-[9px] font-mono tracking-widest uppercase block px-3.5 py-1 rounded w-max mx-auto border ${isDark ? "bg-teal-950 text-teal-400 border-teal-900" : "bg-teal-100 text-teal-800 border-teal-200"}`}>Kisah Sukses Lapangan</span>
               <h2 className={`text-2xl sm:text-3.5xl font-black tracking-tight ${isDark ? "text-white" : "text-slate-950"}`}>Ratusan Warung Berhasil Menghentikan Bocor Kas</h2>
-              <p className={`text-xs sm:text-sm max-w-sm mx-auto ${isDark ? "text-slate-400" : "text-slate-600"}`}>Bagaimana WargaFinance mereformasi cara pencatatan dagang ratusan UMKM Indonesia.</p>
+              <p className={`text-xs sm:text-sm max-w-md mx-auto ${isDark ? "text-slate-400" : "text-slate-600"}`}>
+                Bagaimana WargaFinance mereformasi cara pencatatan dagang ratusan UMKM di tanah air.
+              </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className={`p-5 rounded-2xl border space-y-3 transition-colors duration-300 ${isDark ? "bg-slate-950 border-slate-850" : "bg-white border-slate-200 shadow-sm"}`}>
+              <div className={`p-5 rounded-2xl border space-y-3 transition-colors duration-300 ${isDark ? "bg-slate-950 border-slate-800" : "bg-white border-slate-200 shadow-sm"}`}>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2">
                     <div className={`h-8 w-8 flex items-center justify-center text-sm rounded-full ${isDark ? "bg-slate-900" : "bg-slate-100"}`}>🍲</div>
@@ -463,7 +465,7 @@ export default function Home() {
                 </p>
               </div>
 
-              <div className={`p-5 rounded-2xl border space-y-3 transition-colors duration-300 ${isDark ? "bg-slate-950 border-slate-850" : "bg-white border-slate-200 shadow-sm"}`}>
+              <div className={`p-5 rounded-2xl border space-y-3 transition-colors duration-300 ${isDark ? "bg-slate-950 border-slate-800" : "bg-white border-slate-200 shadow-sm"}`}>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2">
                     <div className={`h-8 w-8 flex items-center justify-center text-sm rounded-full ${isDark ? "bg-slate-900" : "bg-slate-100"}`}>🧺</div>
@@ -481,7 +483,7 @@ export default function Home() {
                 </p>
               </div>
 
-              <div className={`p-5 rounded-2xl border space-y-3 transition-colors duration-300 ${isDark ? "bg-slate-950 border-slate-850" : "bg-white border-slate-200 shadow-sm"}`}>
+              <div className={`p-5 rounded-2xl border space-y-3 transition-colors duration-300 ${isDark ? "bg-slate-950 border-slate-800" : "bg-white border-slate-200 shadow-sm"}`}>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2">
                     <div className={`h-8 w-8 flex items-center justify-center text-sm rounded-full ${isDark ? "bg-slate-900" : "bg-slate-100"}`}>🏪</div>
@@ -494,7 +496,7 @@ export default function Home() {
                     {[1, 2, 3, 4, 5].map((s) => <Star key={s} className="h-3 w-3 fill-yellow-600 border-0" />)}
                   </div>
                 </div>
-                <p className={`text-xs italic ${isDark ? "text-slate-333 text-slate-300" : "text-slate-700"}`}>
+                <p className={`text-xs italic ${isDark ? "text-slate-300" : "text-slate-705"}`}>
                   &quot;Anak saya menyarankan mendaftar NIB izin usaha OSS lewat panduan modul Pojok Edukasi ini. Syukurlah pengurusannya gratis tanpa bayar apa-apa!&quot;
                 </p>
               </div>
@@ -505,29 +507,29 @@ export default function Home() {
         {/* MODULE 7: BUSINESS MODEL TRANSPARENCY */}
         <section className="py-20 px-6 max-w-4xl mx-auto space-y-10">
           <div className="text-center space-y-2">
-            <span className={`text-[9px] uppercase px-3.5 py-1 rounded font-bold font-mono border ${isDark ? "bg-slate-950 text-teal-400 border-slate-800" : "bg-teal-100 text-teal-850 border-teal-222"}`}>Kejujuran Mutlak</span>
+            <span className={`text-[9px] uppercase px-3.5 py-1 rounded font-bold font-mono border ${isDark ? "bg-slate-950 text-teal-400 border-slate-800" : "bg-teal-100 text-teal-800 border-teal-200"}`}>Kejujuran Mutlak</span>
             <h2 className={`text-2xl sm:text-3.5xl font-black tracking-tight ${isDark ? "text-white" : "text-slate-950"}`}>Bagaimana Kami Membiayai WargaFinance?</h2>
             <p className={`text-xs sm:text-sm max-w-md mx-auto ${isDark ? "text-slate-400" : "text-slate-600"}`}>
-              Seluruh rekam chat dasar harian & Pojok Edukasi akan gratis selamanya. Kami menawarkan opsi opsional jika bisnis Anda meledak besar.
+              Seluruh rekam chat dasar harian & Pojok Edukasi akan gratis selamanya. Kami menawarkan opsi opsional jika bisnis Anda melebarkan sayap lebih jauh.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className={`rounded-2xl p-5 border space-y-3.5 transition-all duration-300 ${isDark ? "bg-slate-900/50 border-slate-850" : "bg-white border-slate-100 shadow-sm"}`}>
-              <div className={`pb-2 border-b ${isDark ? "border-slate-850" : "border-slate-100"}`}>
+            <div className={`rounded-2xl p-5 border space-y-3.5 transition-all duration-300 ${isDark ? "bg-slate-900/50 border-slate-800" : "bg-white border-slate-100 shadow-sm"}`}>
+              <div className={`pb-2 border-b ${isDark ? "border-slate-800" : "border-slate-100"}`}>
                 <h4 className={`font-extrabold text-sm ${isDark ? "text-slate-200" : "text-slate-900"}`}>Selamanya Rp 0</h4>
                 <p className={`text-[10px] font-bold font-mono mt-0.5 ${isDark ? "text-teal-400" : "text-teal-700"}`}>Semua Fitur Utama Gratis</p>
               </div>
               <ul className={`text-xs space-y-2 ${isDark ? "text-slate-400" : "text-slate-600"}`}>
-                <li className="flex items-center gap-2"><Check className="h-4 w-4 text-teal-505 text-teal-500 shrink-0" /> Perekaman asisten AI chat tak terbatas</li>
-                <li className="flex items-center gap-2"><Check className="h-4 w-4 text-teal-505 text-teal-500 shrink-0" /> Dashboard bagan diagram rincian keuntungan</li>
-                <li className="flex items-center gap-2"><Check className="h-4 w-4 text-teal-505 text-teal-500 shrink-0" /> 100% Modul Pojok Edukasi gratis</li>
-                <li className="flex items-center gap-2"><Check className="h-4 w-4 text-teal-505 text-teal-500 shrink-0" /> Penyimpanan browser teraman</li>
+                <li className="flex items-center gap-2"><Check className="h-4 w-4 text-teal-500 text-teal-500 shrink-0" /> Perekaman asisten AI chat tak terbatas</li>
+                <li className="flex items-center gap-2"><Check className="h-4 w-4 text-teal-500 text-teal-500 shrink-0" /> Dashboard bagan diagram rincian keuntungan</li>
+                <li className="flex items-center gap-2"><Check className="h-4 w-4 text-teal-500 text-teal-500 shrink-0" /> 100% Modul Pojok Edukasi gratis</li>
+                <li className="flex items-center gap-2"><Check className="h-4 w-4 text-teal-500 text-teal-500 shrink-0" /> Penyimpanan browser teraman</li>
               </ul>
             </div>
 
-            <div className={`rounded-2xl p-5 border space-y-3.5 transition-all duration-300 ${isDark ? "bg-gradient-to-br from-teal-950/25 via-slate-900 to-indigo-950/20 border-teal-500/20" : "bg-gradient-to-br from-teal-50/40 via-white to-indigo-50/25 border-teal-200 shadow-sm"}`}>
-              <div className={`pb-2 border-b ${isDark ? "border-slate-850" : "border-slate-100"}`}>
+            <div className={`rounded-2xl p-5 border space-y-3.5 transition-all duration-300 ${isDark ? "bg-linear-to-br from-teal-950/25 via-slate-900 to-indigo-950/20 border-teal-500/20" : "bg-linear-to-br from-teal-50/40 via-white to-indigo-50/25 border-teal-200 shadow-sm"}`}>
+              <div className={`pb-2 border-b ${isDark ? "border-slate-800" : "border-slate-100"}`}>
                 <div className="flex justify-between items-center">
                   <h4 className={`font-extrabold text-sm ${isDark ? "text-white" : "text-slate-900"}`}>Kemakmuran Sultan</h4>
                   <span className={`text-[8px] font-mono border px-2.5 py-0.5 rounded-full uppercase tracking-wider font-extrabold ${isDark ? "bg-teal-500/15 border-teal-500/30 text-teal-400" : "bg-teal-100 border-teal-200 text-teal-800"}`}>OPSIONAL</span>
@@ -556,7 +558,7 @@ export default function Home() {
           <div className="max-w-xs mx-auto pt-2 space-y-2">
             <button
               onClick={() => router.push("/register")}
-              className="w-full bg-gradient-to-r from-emerald-600 to-teal-500 hover:opacity-95 text-white font-black text-xs py-4 rounded-xl shadow-xl transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
+              className="w-full bg-linear-to-r from-emerald-600 to-teal-500 hover:opacity-95 text-white font-black text-xs py-4 rounded-xl shadow-xl transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
             >
               Daftar Buku Kas Toko Sekarang 🚀
             </button>
@@ -580,7 +582,7 @@ export default function Home() {
       {/* Top Professional Navigation header panel */}
       <header className={`h-16 shrink-0 ${isDark ? "bg-slate-900 border-b border-slate-800/80" : "bg-white border-b border-slate-200"} px-4 sm:px-6 flex items-center justify-between shadow-md relative z-20 transition-all duration-300`}>
         <div className="flex items-center space-x-2.5">
-          <div className="h-8.5 w-8.5 rounded-lg bg-gradient-to-tr from-emerald-650 to-teal-500 font-bold text-white flex items-center justify-center text-sm shadow animate-pulse">
+          <div className="h-8.5 w-8.5 rounded-lg bg-linear-to-tr from-emerald-600 to-teal-500 font-bold text-white flex items-center justify-center text-sm shadow animate-pulse">
             <Building2 className="h-4.5 w-4.5" />
           </div>
           <div>
@@ -607,8 +609,8 @@ export default function Home() {
             title={isDark ? "Ganti ke Mode Terang (Nyaman di Mata)" : "Ganti ke Mode Gelap"}
             className={`flex items-center gap-1.5 px-3 py-2 rounded-xl border text-[11px] font-bold transition-all duration-200 cursor-pointer shadow-sm ${
               isDark 
-                ? "bg-slate-950 hover:bg-slate-850 border-slate-800 text-slate-300 hover:text-yellow-400" 
-                : "bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-755 hover:text-indigo-600"
+                ? "bg-slate-950 hover:bg-slate-800 border-slate-800 text-slate-300 hover:text-yellow-400" 
+                : "bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-700 hover:text-indigo-600"
             }`}
           >
             {isDark ? (
@@ -633,7 +635,7 @@ export default function Home() {
             title="Keluar Sesi Toko"
             className={`flex items-center justify-center space-x-1.5 text-[11px] font-bold px-3.5 py-2.5 rounded-xl transition-all cursor-pointer shadow-sm ${
               isDark 
-                ? "text-slate-400 hover:text-red-400 bg-slate-950 border-slate-850 hover:bg-slate-900 border" 
+                ? "text-slate-400 hover:text-red-400 bg-slate-950 border-slate-800 hover:bg-slate-900 border" 
                 : "text-slate-600 hover:text-red-550 bg-white border-slate-200 hover:bg-slate-100 border"
             }`}
           >

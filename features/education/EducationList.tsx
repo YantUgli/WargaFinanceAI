@@ -30,7 +30,9 @@ import {
   Compass,
   CheckCircle,
   Search,
-  Filter
+  Filter,
+  Menu,
+  X
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { useChatStore } from "../chat/chatStore";
@@ -310,6 +312,7 @@ export default function EducationList() {
 
   // "catalog" | "detail" | "active-learning"
   const [viewState, setViewState] = useState<"catalog" | "detail" | "active-learning">("catalog");
+  const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(true);
   const [selectedModuleId, setSelectedModuleId] = useState<string>("lit-dasar");
   const [activeStepIdx, setActiveStepIdx] = useState<number>(0);
   const [selectedYt, setSelectedYt] = useState<string | null>(null);
@@ -450,42 +453,44 @@ export default function EducationList() {
     <div id="education-root" className="flex flex-col h-full bg-slate-900 text-slate-100 overflow-hidden">
       
       {/* Platform Banner Header */}
-      <div className="p-4 sm:p-5 bg-gradient-to-r from-indigo-950 via-slate-950 to-emerald-950 border-b border-slate-800 space-y-4 shrink-0">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="flex items-center space-x-3">
-            <div className="p-2.5 bg-indigo-505/10 rounded-2xl border border-indigo-500/20 text-indigo-400">
-              <GraduationCap className="h-6 w-6" />
-            </div>
-            <div>
-              <h1 className="text-base sm:text-lg font-extrabold tracking-tight text-white flex items-center gap-2">
-                Edukasi Bisnis Warga
-                <span className="bg-emerald-500/10 border border-emerald-500/35 text-emerald-405 text-[9px] px-2 py-0.5 rounded-full font-mono font-bold uppercase tracking-wider">
-                  Kurikulum UMKM Indonesia
-                </span>
-              </h1>
-              <p className="text-xs text-slate-450 mt-0.5 max-w-lg">
-                Kurikulum finansial siap terap. Pelajari modul pembelajaran secara mandiri, lulus kuis, dan kumpulkan lencana penghargaan usaha Anda.
-              </p>
-            </div>
-          </div>
-
-          {/* Gamification Panel */}
-          <div className="flex items-center space-x-4 bg-slate-950/50 border border-slate-800/80 px-4 py-2.5 rounded-2xl self-start sm:self-auto">
-            <div className="flex items-center space-x-2 text-yellow-500">
-              <Flame className="h-5 w-5 fill-yellow-600 animate-bounce" />
-              <div className="text-left">
-                <span className="text-[9px] text-slate-500 uppercase tracking-widest block font-black leading-none">Streak Belajar</span>
-                <span className="text-xs font-black text-white">{streakDays} Hari Rutin</span>
+      {viewState !== "active-learning" && (
+        <div className="p-4 sm:p-5 bg-linear-to-r from-indigo-950 via-slate-950 to-emerald-950 border-b border-slate-800 space-y-4 shrink-0">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div className="flex items-center space-x-3">
+              <div className="p-2.5 bg-indigo-505/10 rounded-2xl border border-indigo-500/20 text-indigo-400">
+                <GraduationCap className="h-6 w-6" />
+              </div>
+              <div>
+                <h1 className="text-base sm:text-lg font-extrabold tracking-tight text-white flex items-center gap-2">
+                  Edukasi Bisnis Warga
+                  <span className="bg-emerald-500/10 border border-emerald-500/35 text-emerald-405 text-[9px] px-2 py-0.5 rounded-full font-mono font-bold uppercase tracking-wider">
+                    Kurikulum UMKM Indonesia
+                  </span>
+                </h1>
+                <p className="text-xs text-slate-450 mt-0.5 max-w-lg">
+                  Kurikulum finansial siap terap. Pelajari modul pembelajaran secara mandiri, lulus kuis, dan kumpulkan lencana penghargaan usaha Anda.
+                </p>
               </div>
             </div>
-            <div className="w-[1px] h-6 bg-slate-800"></div>
-            <div className="text-left">
-              <span className="text-[9px] text-slate-500 uppercase tracking-widest block font-black leading-none">PROGRES BELAJAR</span>
-              <span className="text-xs font-extrabold text-emerald-405 font-mono">{progressPercent}% ({finishedCount} / {EDUCATION_MODULES.length} Lulus)</span>
+
+            {/* Gamification Panel */}
+            <div className="flex items-center space-x-4 bg-slate-950/50 border border-slate-800/80 px-4 py-2.5 rounded-2xl self-start sm:self-auto">
+              <div className="flex items-center space-x-2 text-yellow-500">
+                <Flame className="h-5 w-5 fill-yellow-600 animate-bounce" />
+                <div className="text-left">
+                  <span className="text-[9px] text-slate-500 uppercase tracking-widest block font-black leading-none">Streak Belajar</span>
+                  <span className="text-xs font-black text-white">{streakDays} Hari Rutin</span>
+                </div>
+              </div>
+              <div className="w-[1px] h-6 bg-slate-800"></div>
+              <div className="text-left">
+                <span className="text-[9px] text-slate-500 uppercase tracking-widest block font-black leading-none">PROGRES BELAJAR</span>
+                <span className="text-xs font-extrabold text-emerald-405 font-mono">{progressPercent}% ({finishedCount} / {EDUCATION_MODULES.length} Lulus)</span>
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* Main Content Render */}
       <div className="flex-1 overflow-y-auto">
@@ -501,7 +506,7 @@ export default function EducationList() {
               className="p-4 sm:p-6 space-y-6 max-w-7xl mx-auto"
             >
               {/* AI RECOMMENDATION BOX ON TOP (GIVES HIGH COMPOSURE) */}
-              <div className="bg-gradient-to-r from-indigo-950/40 via-slate-950 to-slate-900 border border-indigo-500/20 p-4 rounded-3xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-xl">
+              <div className="bg-linear-to-r from-indigo-950/40 via-slate-950 to-slate-900 border border-indigo-500/20 p-4 rounded-3xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-xl">
                 <div className="flex items-center space-x-3">
                   <div className="p-2.5 bg-indigo-500/10 rounded-xl">
                     <Sparkles className="h-5 w-5 text-indigo-400 animate-pulse" />
@@ -528,7 +533,7 @@ export default function EducationList() {
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                   {/* Search Bar */}
                   <div className="relative">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-555" />
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-500" />
                     <input
                       type="text"
                       placeholder="Cari materi belajar..."
@@ -539,7 +544,7 @@ export default function EducationList() {
                   </div>
 
                   {/* Difficulty Filters */}
-                  <div className="flex rounded-xl bg-slate-950 p-1 border border-slate-850">
+                  <div className="flex rounded-xl bg-slate-950 p-1 border border-slate-800">
                     {(["Semua", "Pemula", "Menengah", "Lanjutan"] as const).map((diff) => (
                       <button
                         key={diff}
@@ -571,7 +576,7 @@ export default function EducationList() {
                     >
                       <div>
                         {/* THUMBNAIL (RICH VISUAL CARD HERO) */}
-                        <div className={`relative h-40 bg-gradient-to-br ${m.colorClass} p-5 flex flex-col justify-between overflow-hidden border-b border-slate-850 shadow-inner`}>
+                        <div className={`relative h-40 bg-linear-to-br ${m.colorClass} p-5 flex flex-col justify-between overflow-hidden border-b border-slate-800 shadow-inner`}>
                           <div className="absolute -right-6 -bottom-6 opacity-20 text-[100px] font-bold select-none group-hover:scale-110 group-hover:rotate-6 transition-transform duration-500">
                             {m.badgeIcon}
                           </div>
@@ -635,7 +640,7 @@ export default function EducationList() {
                 })}
 
                 {filteredModules.length === 0 && (
-                  <div className="col-span-full py-16 text-center text-slate-500 bg-slate-950/20 border border-slate-850 rounded-3xl">
+                  <div className="col-span-full py-16 text-center text-slate-500 bg-slate-950/20 border border-slate-800 rounded-3xl">
                     <BookOpen className="h-8 w-8 text-slate-700 mx-auto mb-2" />
                     <p className="text-xs font-mono">Tidak menemukan materi pembelajaran yang cocok.</p>
                   </div>
@@ -663,7 +668,7 @@ export default function EducationList() {
 
               {/* MODULE LANDING PAGE HEADER BANNER */}
               <div className="bg-slate-950 border border-slate-800 rounded-3xl overflow-hidden shadow-2xl">
-                <div className={`p-6 sm:p-8 bg-gradient-to-br ${currentModule.colorClass} relative overflow-hidden`}>
+                <div className={`p-6 sm:p-8 bg-linear-to-br ${currentModule.colorClass} relative overflow-hidden`}>
                   <div className="absolute -right-10 -bottom-10 opacity-20 text-[180px] font-bold select-none rotate-12">
                     {currentModule.badgeIcon}
                   </div>
@@ -728,7 +733,7 @@ export default function EducationList() {
                 </div>
 
                 {/* BIG CALL TO ACTION FOOTER BAR */}
-                <div className="border-t border-slate-850 p-6 bg-slate-950/75 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div className="border-t border-slate-800 p-6 bg-slate-950/75 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                   <div className="text-left">
                     <span className="text-[10px] text-slate-500 uppercase tracking-widest font-black block">Status Progres Anda</span>
                     <span className="text-xs text-slate-300 font-bold">
@@ -760,92 +765,113 @@ export default function EducationList() {
               <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
                 
                 {/* STICKY LEFT LEARNING OUTLINE TIMELINE BAR (280px) */}
-                <div className="w-full lg:w-72 border-r border-slate-850 bg-slate-950 p-4 shrink-0 flex flex-col justify-between overflow-y-auto">
-                  <div className="space-y-4">
-                    
-                    {/* Return to Landing Detail button */}
-                    <button
-                      onClick={() => setViewState("detail")}
-                      className="flex items-center space-x-1.5 text-xs text-slate-400 hover:text-white transition-colors cursor-pointer"
-                    >
-                      <ArrowLeft className="h-3.5 w-3.5" />
-                      <span>Kembali ke Detail</span>
-                    </button>
+                {isSidebarOpen && (
+                  <div className="w-full lg:w-72 border-r border-slate-800 bg-slate-950 p-4 shrink-0 flex flex-col justify-between overflow-y-auto">
+                    <div className="space-y-4">
+                      
+                      {/* Return to Landing Detail button & Collapse toggle */}
+                      <div className="flex items-center justify-between gap-2">
+                        <button
+                          onClick={() => setViewState("detail")}
+                          className="flex items-center space-x-1.5 text-xs text-slate-400 hover:text-white transition-colors cursor-pointer"
+                        >
+                          <ArrowLeft className="h-3.5 w-3.5" />
+                          <span>Kembali ke Detail</span>
+                        </button>
+                        <button
+                          onClick={() => setIsSidebarOpen(false)}
+                          className="p-1.5 hover:bg-slate-900 rounded-lg text-slate-450 hover:text-white transition-colors cursor-pointer lg:flex hidden"
+                          title="Sembunyikan Menu"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
 
-                    <div className="pb-3 border-b border-slate-905">
-                      <span className="text-[9px] uppercase tracking-widest text-[10px] text-indigo-400 font-bold block">KELAS BERJALAN</span>
-                      <h3 className="text-sm font-black text-white tracking-tight mt-0.5 line-clamp-1">{currentModule.title}</h3>
+                      <div className="pb-3 border-b border-slate-905 flex items-center justify-between gap-2">
+                        <div>
+                          <span className="text-[9px] uppercase tracking-widest text-[10px] text-indigo-400 font-bold block">KELAS BERJALAN</span>
+                          <h3 className="text-sm font-black text-white tracking-tight mt-0.5 line-clamp-1">{currentModule.title}</h3>
+                        </div>
+                        {/* Mobile close button */}
+                        <button
+                          onClick={() => setIsSidebarOpen(false)}
+                          className="p-1.5 hover:bg-slate-900 rounded-lg text-slate-450 hover:text-white transition-colors cursor-pointer lg:hidden flex"
+                          title="Sembunyikan Menu"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+
+                      {/* Timeline Navigation List */}
+                      <div className="space-y-2">
+                        {currentModule.subMateris.map((sub, idx) => {
+                          const isCurrent = activeStepIdx === idx;
+                          const isPassed = idx < activeStepIdx;
+                          return (
+                            <button
+                              key={idx}
+                              onClick={() => {
+                                setActiveStepIdx(idx);
+                                setSelectedAns(null);
+                                setQuizSubmitted(false);
+                              }}
+                              className={`w-full text-left p-2.5 rounded-xl border text-xs transition-all flex items-start gap-2.5 cursor-pointer ${
+                                isCurrent 
+                                  ? "bg-slate-900 border-indigo-505/30 text-white shadow font-semibold" 
+                                  : isPassed 
+                                    ? "bg-slate-950 text-slate-400 border-slate-900/60" 
+                                    : "bg-slate-950/20 border-transparent text-slate-500 hover:text-slate-300"
+                              }`}
+                            >
+                              <span className={`h-4.5 w-4.5 rounded-full flex items-center justify-center font-mono text-[9px] shrink-0 font-bold ${
+                                isCurrent 
+                                  ? "bg-indigo-400 text-slate-955"  /* Changed text-slate-950 to text-slate-955 for contrast protection */
+                                  : isPassed 
+                                    ? "bg-emerald-500/20 text-emerald-405 border border-emerald-500/30" 
+                                    : "bg-slate-900 text-slate-600"
+                              }`}>
+                                {isPassed ? "✓" : idx + 1}
+                              </span>
+                              <span className="truncate">{sub.title}</span>
+                            </button>
+                          );
+                        })}
+
+                        {/* Quiz Step Node button */}
+                        <button
+                          onClick={() => {
+                            setActiveStepIdx(currentModule.subMateris.length);
+                            setSelectedAns(null);
+                            setQuizSubmitted(false);
+                          }}
+                          className={`w-full text-left p-2.5 rounded-xl border text-xs transition-all flex items-start gap-2.5 cursor-pointer ${
+                            activeStepIdx === currentModule.subMateris.length 
+                              ? "bg-slate-900 border-yellow-500/30 text-white shadow font-semibold" 
+                              : "bg-slate-950/20 border-transparent text-slate-500 hover:text-slate-200"
+                          }`}
+                        >
+                          <span className={`h-4.5 w-4.5 rounded-full flex items-center justify-center font-mono text-[9px] shrink-0 font-bold ${
+                            activeStepIdx === currentModule.subMateris.length 
+                              ? "bg-yellow-405 text-slate-955" 
+                              : completedQuizzes[currentModule.id]
+                                ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
+                                : "bg-slate-900 text-slate-605"
+                          }`}>
+                            {completedQuizzes[currentModule.id] ? "✓" : "?"}
+                          </span>
+                          <span className="truncate">Latihan Studi Kasus</span>
+                        </button>
+                      </div>
+
                     </div>
 
-                    {/* Timeline Navigation List */}
-                    <div className="space-y-2">
-                      {currentModule.subMateris.map((sub, idx) => {
-                        const isCurrent = activeStepIdx === idx;
-                        const isPassed = idx < activeStepIdx;
-                        return (
-                          <button
-                            key={idx}
-                            onClick={() => {
-                              setActiveStepIdx(idx);
-                              setSelectedAns(null);
-                              setQuizSubmitted(false);
-                            }}
-                            className={`w-full text-left p-2.5 rounded-xl border text-xs transition-all flex items-start gap-2.5 cursor-pointer ${
-                              isCurrent 
-                                ? "bg-slate-900 border-indigo-505/30 text-white shadow font-semibold" 
-                                : isPassed 
-                                  ? "bg-slate-950 text-slate-400 border-slate-900/60" 
-                                  : "bg-slate-950/20 border-transparent text-slate-555 hover:text-slate-300"
-                            }`}
-                          >
-                            <span className={`h-4.5 w-4.5 rounded-full flex items-center justify-center font-mono text-[9px] shrink-0 font-bold ${
-                              isCurrent 
-                                ? "bg-indigo-400 text-slate-950" 
-                                : isPassed 
-                                  ? "bg-emerald-500/20 text-emerald-405 border border-emerald-500/30" 
-                                  : "bg-slate-900 text-slate-600"
-                            }`}>
-                              {isPassed ? "✓" : idx + 1}
-                            </span>
-                            <span className="truncate">{sub.title}</span>
-                          </button>
-                        );
-                      })}
-
-                      {/* Quiz Step Node button */}
-                      <button
-                        onClick={() => {
-                          setActiveStepIdx(currentModule.subMateris.length);
-                          setSelectedAns(null);
-                          setQuizSubmitted(false);
-                        }}
-                        className={`w-full text-left p-2.5 rounded-xl border text-xs transition-all flex items-start gap-2.5 cursor-pointer ${
-                          activeStepIdx === currentModule.subMateris.length 
-                            ? "bg-slate-900 border-yellow-500/30 text-white shadow font-semibold" 
-                            : "bg-slate-950/20 border-transparent text-slate-555 hover:text-slate-205"
-                        }`}
-                      >
-                        <span className={`h-4.5 w-4.5 rounded-full flex items-center justify-center font-mono text-[9px] shrink-0 font-bold ${
-                          activeStepIdx === currentModule.subMateris.length 
-                            ? "bg-yellow-405 text-slate-955" 
-                            : completedQuizzes[currentModule.id]
-                              ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
-                              : "bg-slate-900 text-slate-605"
-                        }`}>
-                          {completedQuizzes[currentModule.id] ? "✓" : "?"}
-                        </span>
-                        <span className="truncate">Latihan Studi Kasus</span>
-                      </button>
+                    {/* Small Info Legal badge */}
+                    <div className="pt-4 border-t border-slate-900 mt-6 text-[9.5px] text-slate-500 flex items-center gap-1">
+                      <ShieldCheck className="h-3 w-3 text-slate-500" />
+                      <span>Lulus Kuis = Klaim Lencana Usaha</span>
                     </div>
-
                   </div>
-
-                  {/* Small Info Legal badge */}
-                  <div className="pt-4 border-t border-slate-900 mt-6 text-[9.5px] text-slate-555 flex items-center gap-1">
-                    <ShieldCheck className="h-3 w-3 text-slate-500" />
-                    <span>Lulus Kuis = Klaim Lencana Usaha</span>
-                  </div>
-                </div>
+                )}
 
                 {/* STUDY PLAYER CONTENT WORKSPACE (SCROLLABLE RIGHT/CENTER) */}
                 <div className="flex-1 bg-slate-900/40 p-5 sm:p-6 overflow-y-auto flex flex-col justify-between">
@@ -853,20 +879,31 @@ export default function EducationList() {
                   <div className="space-y-6">
                     
                     {/* Top Work Progress Bar */}
-                    <div className="space-y-1.5 pb-4 border-b border-slate-800">
-                      <div className="flex items-center justify-between text-[11px] font-mono font-bold text-slate-450 tracking-wider">
-                        <span>PERSENTASE LANGKAH MODUL</span>
-                        <span>
-                          {activeStepIdx < currentModule.subMateris.length 
-                            ? `Langkah ${activeStepIdx + 1} dari ${currentModule.subMateris.length + 1}`
-                            : "Latihan Praktik Terakhir"
-                          }
-                        </span>
+                    <div className="space-y-2 pb-4 border-b border-slate-800">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[11px] font-mono font-bold text-slate-450 tracking-wider font-semibold">
+                        <button
+                          onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+                          className="bg-indigo-600/10 hover:bg-indigo-600/20 active:scale-95 border border-indigo-500/30 px-3 py-1.5 rounded-xl text-indigo-400 flex items-center gap-1.5 cursor-pointer transition-all self-start font-black text-xs"
+                          title={isSidebarOpen ? "Sembunyikan Menu" : "Tampilkan Menu Belajar"}
+                        >
+                          {isSidebarOpen ? <X className="h-3.5 w-3.5" /> : <Menu className="h-3.5 w-3.5" />}
+                          <span>{isSidebarOpen ? "Tutup Menu" : "Buka Menu Belajar"}</span>
+                        </button>
+                        
+                        <div className="flex items-center justify-between sm:justify-end gap-3 grow w-full sm:w-auto font-mono text-[11px] font-bold text-slate-450 tracking-wider">
+                          <span>PERSENTASE LANGKAH MODUL</span>
+                          <span className="bg-slate-950 px-2 py-0.5 rounded border border-slate-800 text-indigo-400">
+                            {activeStepIdx < currentModule.subMateris.length 
+                              ? `Langkah ${activeStepIdx + 1} dari ${currentModule.subMateris.length + 1}`
+                              : "Latihan Praktik Terakhir"
+                            }
+                          </span>
+                        </div>
                       </div>
                       
-                      <div className="w-full bg-slate-950 h-1.5 border border-slate-850 rounded-full overflow-hidden">
+                      <div className="w-full bg-slate-950 h-1.5 border border-slate-800 rounded-full overflow-hidden mt-1">
                         <div 
-                          className="bg-gradient-to-r from-teal-400 to-indigo-500 h-full transition-all duration-300"
+                          className="bg-linear-to-r from-teal-400 to-indigo-500 h-full transition-all duration-300"
                           style={{ 
                             width: `${((activeStepIdx + (quizSubmitted ? 1 : 0)) / (currentModule.subMateris.length + 1)) * 100}%` 
                           }}
@@ -899,7 +936,7 @@ export default function EducationList() {
                           </div>
 
                           {/* Body Text Area */}
-                          <div className="bg-slate-950/45 p-5 border border-slate-850 rounded-2xl text-xs sm:text-sm text-slate-300 whitespace-pre-wrap leading-relaxed space-y-4 max-w-3xl font-sans">
+                          <div className="bg-slate-950/45 p-5 border border-slate-800 rounded-2xl text-xs sm:text-sm text-slate-300 whitespace-pre-wrap leading-relaxed space-y-4 max-w-3xl font-sans">
                             {currentModule.subMateris[activeStepIdx].body}
                           </div>
 
@@ -957,8 +994,8 @@ export default function EducationList() {
                             </h3>
                           </div>
 
-                          <div className="bg-slate-950/45 p-5 border border-slate-850 rounded-2xl space-y-4 max-w-3xl">
-                            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed italic bg-slate-900/60 p-4 rounded-xl border border-slate-850/60">
+                          <div className="bg-slate-950/45 p-5 border border-slate-800 rounded-2xl space-y-4 max-w-3xl">
+                            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed italic bg-slate-900/60 p-4 rounded-xl border border-slate-800/60">
                               &quot;{currentModule.practiceScenario.instructions}&quot;
                             </p>
                             
@@ -1029,7 +1066,7 @@ export default function EducationList() {
                   </div>
 
                   {/* BOTTOM FOOTER NAVIGATION PANEL */}
-                  <div className="flex items-center justify-between border-t border-slate-850/80 pt-4 mt-6">
+                  <div className="flex items-center justify-between border-t border-slate-800/80 pt-4 mt-6">
                     <button
                       onClick={handlePrevStep}
                       className={`px-4 py-2 border border-slate-800 rounded-xl text-xs text-slate-300 hover:bg-slate-800 active:scale-95 transition-all cursor-pointer ${
@@ -1055,7 +1092,7 @@ export default function EducationList() {
                           className={`px-6 py-2.5 rounded-xl text-xs font-bold transition-all shadow ${
                             selectedAns === null 
                               ? "bg-slate-800 border-slate-705 text-slate-500 cursor-not-allowed" 
-                              : "bg-gradient-to-r from-emerald-600 to-teal-500 hover:scale-[1.03] text-white cursor-pointer hover:shadow-emerald-900/30"
+                              : "bg-linear-to-r from-emerald-600 to-teal-500 hover:scale-[1.03] text-white cursor-pointer hover:shadow-emerald-900/30"
                           }`}
                         >
                           Kirim & Nilai Kerja Usaha 🚀

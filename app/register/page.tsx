@@ -80,7 +80,7 @@ export default function RegisterPage() {
 
         {/* Logo and Titles */}
         <div className="space-y-2 text-center">
-          <div className="h-10 w-10 flex items-center justify-center rounded-xl bg-gradient-to-tr from-emerald-650 to-teal-500 text-white shadow-lg shadow-emerald-900/30 mx-auto">
+          <div className="h-10 w-10 flex items-center justify-center rounded-xl bg-linear-to-tr from-emerald-600 to-teal-500 text-white shadow-lg shadow-emerald-900/30 mx-auto">
             <Wallet className="h-5.5 w-5.5" />
           </div>
           <div className="space-y-1">
@@ -102,7 +102,7 @@ export default function RegisterPage() {
         )}
 
         {successMsg && (
-          <div className={`p-4 ${isDark ? "bg-emerald-950/30 border-emerald-500/20 text-emerald-350" : "bg-emerald-100 border-emerald-300 text-emerald-850"} border text-xs rounded-xl flex items-start gap-2 max-w-full`}>
+          <div className={`p-4 ${isDark ? "bg-emerald-950/30 border-emerald-500/20 text-emerald-300" : "bg-emerald-100 border-emerald-300 text-emerald-800"} border text-xs rounded-xl flex items-start gap-2 max-w-full`}>
             <ShieldCheck className={`h-4.5 w-4.5 shrink-0 mt-0.5 ${isDark ? "text-emerald-400" : "text-emerald-650"}`} />
             <span>{successMsg}</span>
           </div>
@@ -121,7 +121,7 @@ export default function RegisterPage() {
                 placeholder="Contoh: budi@wargafinance.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className={`w-full ${isDark ? "bg-slate-950 border-slate-800 text-white focus:border-emerald-555" : "bg-slate-105 border-slate-300 text-slate-900 focus:border-emerald-600"} border text-xs rounded-xl pl-10 pr-4 py-2.5 focus:outline-none transition-colors`}
+                className={`w-full ${isDark ? "bg-slate-950 border-slate-800 text-white focus:border-emerald-500" : "bg-slate-100 border-slate-300 text-slate-900 focus:border-emerald-600"} border text-xs rounded-xl pl-10 pr-4 py-2.5 focus:outline-none transition-colors`}
                 required
               />
             </div>
@@ -138,7 +138,7 @@ export default function RegisterPage() {
                 placeholder="Buat sandi pengaman..."
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className={`w-full ${isDark ? "bg-slate-950 border-slate-800 text-white focus:border-emerald-555" : "bg-slate-105 border-slate-300 text-slate-900 focus:border-emerald-600"} border text-xs rounded-xl pl-10 pr-4 py-2.5 focus:outline-none transition-colors`}
+                className={`w-full ${isDark ? "bg-slate-950 border-slate-800 text-white focus:border-emerald-500" : "bg-slate-100 border-slate-300 text-slate-900 focus:border-emerald-600"} border text-xs rounded-xl pl-10 pr-4 py-2.5 focus:outline-none transition-colors`}
                 required
               />
             </div>
@@ -156,7 +156,7 @@ export default function RegisterPage() {
                   placeholder="Budi Prasetyo"
                   value={ownerName}
                   onChange={(e) => setOwnerName(e.target.value)}
-                  className={`w-full ${isDark ? "bg-slate-950 border-slate-800 text-white focus:border-emerald-555" : "bg-slate-105 border-slate-300 text-slate-900 focus:border-emerald-600"} border text-xs rounded-xl pl-10 pr-4 py-2.5 focus:outline-none transition-colors`}
+                  className={`w-full ${isDark ? "bg-slate-950 border-slate-800 text-white focus:border-emerald-500" : "bg-slate-100 border-slate-300 text-slate-900 focus:border-emerald-600"} border text-xs rounded-xl pl-10 pr-4 py-2.5 focus:outline-none transition-colors`}
                   required
                 />
               </div>
@@ -173,7 +173,7 @@ export default function RegisterPage() {
                   placeholder="Geprek Berkah"
                   value={shopName}
                   onChange={(e) => setShopName(e.target.value)}
-                  className={`w-full ${isDark ? "bg-slate-950 border-slate-800 text-white focus:border-emerald-555" : "bg-slate-105 border-slate-300 text-slate-900 focus:border-emerald-600"} border text-xs rounded-xl pl-10 pr-4 py-2.5 focus:outline-none transition-colors`}
+                  className={`w-full ${isDark ? "bg-slate-950 border-slate-800 text-white focus:border-emerald-500" : "bg-slate-100 border-slate-300 text-slate-900 focus:border-emerald-600"} border text-xs rounded-xl pl-10 pr-4 py-2.5 focus:outline-none transition-colors`}
                   required
                 />
               </div>
@@ -189,7 +189,7 @@ export default function RegisterPage() {
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className={`w-full ${isDark ? "bg-slate-950 border-slate-800 text-slate-300 focus:border-emerald-555" : "bg-slate-105 border-slate-300 text-slate-900 focus:border-emerald-600"} border text-xs rounded-xl pl-10 pr-4 py-2.5 cursor-pointer focus:outline-none transition-colors appearance-none`}
+                className={`w-full ${isDark ? "bg-slate-950 border-slate-800 text-slate-300 focus:border-emerald-500" : "bg-slate-100 border-slate-300 text-slate-900 focus:border-emerald-600"} border text-xs rounded-xl pl-10 pr-4 py-2.5 cursor-pointer focus:outline-none transition-colors appearance-none`}
               >
                 <option value="Makanan & Minuman (Kuliner)">Makanan & Minuman (Kuliner)</option>
                 <option value="Toko Ritel & Kelontong">Toko Ritel & Kelontong</option>
@@ -201,7 +201,7 @@ export default function RegisterPage() {
 
           <button
             type="submit"
-            className="w-full bg-gradient-to-r from-emerald-600 to-teal-500 hover:opacity-95 text-white font-extrabold text-xs py-3 rounded-xl transition-all hover:scale-[1.01] cursor-pointer shadow-md shadow-emerald-950/20"
+            className="w-full bg-linear-to-r from-emerald-600 to-teal-500 hover:opacity-95 text-white font-extrabold text-xs py-3 rounded-xl transition-all hover:scale-[1.01] cursor-pointer shadow-md shadow-emerald-950/20"
           >
             Amankan Akun Toko Saya ✨
           </button>
@@ -209,7 +209,7 @@ export default function RegisterPage() {
 
         {/* Change Page option Link */}
         <div className="text-center pt-1.5">
-          <span className={`text-xs ${isDark ? "text-slate-555" : "text-slate-500"}`}>Sudah terdaftar? </span>
+          <span className={`text-xs ${isDark ? "text-slate-500" : "text-slate-500"}`}>Sudah terdaftar? </span>
           <Link href="/login" className="text-xs text-teal-600 hover:text-teal-700 font-bold underline transition-colors">
             Masuk Sesi Sekarang
           </Link>

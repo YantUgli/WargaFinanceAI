@@ -152,7 +152,7 @@ function renderMarkdown(text: string): React.ReactNode {
       processedBlocks.push(
         <ul key={`list-block-${i}`} className="list-disc pl-5 my-2.5 space-y-1 text-xs">
           {listItems.map((item, itemIdx) => (
-            <li key={itemIdx} className="text-slate-205 leading-relaxed">
+            <li key={itemIdx} className="text-slate-200 leading-relaxed">
               {formatInline(item)}
             </li>
           ))}
@@ -175,7 +175,7 @@ function renderMarkdown(text: string): React.ReactNode {
       processedBlocks.push(
         <ol key={`olist-block-${i}`} className="list-decimal pl-5 my-2.5 space-y-1 text-xs">
           {listItems.map((item, itemIdx) => (
-            <li key={itemIdx} className="text-slate-205 leading-relaxed">
+            <li key={itemIdx} className="text-slate-200 leading-relaxed">
               {formatInline(item)}
             </li>
           ))}
@@ -417,7 +417,7 @@ export default function ChatInterface() {
               exit={{ height: 0, opacity: 0 }}
               className="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg mx-auto p-4.5 space-y-4 shadow-xl overflow-hidden relative"
             >
-              <div className="flex items-center justify-between border-b border-slate-850 pb-2.5">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
                 <span className="text-[10px] text-teal-400 font-extrabold uppercase tracking-wider flex items-center gap-1.5 animate-pulse">
                   <Sparkles className="h-3.5 w-3.5" />
                   PANDUAN MEMULAI WARGAFINANCE ({guideStep + 1}/5)
@@ -481,7 +481,7 @@ export default function ChatInterface() {
               </div>
 
               {/* Progress Steps Indicators & Navigation Buttons */}
-              <div className="flex items-center justify-between pt-1 border-t border-slate-850">
+              <div className="flex items-center justify-between pt-1 border-t border-slate-800">
                 <div className="flex gap-1">
                   {[0, 1, 2, 3, 4].map((step) => (
                     <button
@@ -497,7 +497,7 @@ export default function ChatInterface() {
                 <div className="flex gap-2">
                   <button 
                     onClick={prevGuide}
-                    className="text-[10px] font-bold text-slate-400 hover:text-white px-2 py-1 bg-slate-950 rounded border border-slate-800 hover:bg-slate-850 transition-all cursor-pointer"
+                    className="text-[10px] font-bold text-slate-400 hover:text-white px-2 py-1 bg-slate-950 rounded border border-slate-800 hover:bg-slate-800 transition-all cursor-pointer"
                   >
                     Sebelumnya
                   </button>
@@ -514,7 +514,7 @@ export default function ChatInterface() {
             <div className="max-w-lg mx-auto flex justify-center">
               <button 
                 onClick={toggleGuide}
-                className="inline-flex items-center gap-1.5 bg-slate-900/40 hover:bg-slate-900 border border-slate-850 px-3.5 py-1.5 rounded-full text-[11px] text-teal-400 hover:text-white transition-all cursor-pointer"
+                className="inline-flex items-center gap-1.5 bg-slate-900/40 hover:bg-slate-900 border border-slate-800 px-3.5 py-1.5 rounded-full text-[11px] text-teal-400 hover:text-white transition-all cursor-pointer"
               >
                 <Sparkles className="h-3 w-3 animate-bounce" />
                 <span>💡 Tampilkan Panduan Pengguna WargaFinance</span>
@@ -540,7 +540,7 @@ export default function ChatInterface() {
               <div
                 className={`max-w-[82%] sm:max-w-[70%] rounded-2xl px-4 py-3 relative border shadow ${
                   isAI
-                    ? "bg-slate-900 border-slate-850 text-slate-200 rounded-tl-none"
+                    ? "bg-slate-900 border-slate-800 text-slate-200 rounded-tl-none"
                     : "bg-emerald-700 border-emerald-600 text-white rounded-tr-none"
                 }`}
               >
@@ -588,10 +588,10 @@ export default function ChatInterface() {
             <div className="h-7 w-7 rounded-lg bg-emerald-700 font-mono text-white text-[10px] flex items-center justify-center font-bold shadow">
               WF
             </div>
-            <div className="bg-slate-900 border border-slate-850 rounded-2xl px-4 py-2.5 rounded-tl-none">
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl px-4 py-2.5 rounded-tl-none">
               <div className="flex space-x-1 items-center h-4">
                 <span className="h-1.5 w-1.5 rounded-full bg-slate-450 animate-bounce" style={{ animationDelay: "0ms" }}></span>
-                <span className="h-1.5 w-1.5 rounded-full bg-slate-455 animate-bounce" style={{ animationDelay: "150ms" }}></span>
+                <span className="h-1.5 w-1.5 rounded-full bg-slate-400 animate-bounce" style={{ animationDelay: "150ms" }}></span>
                 <span className="h-1.5 w-1.5 rounded-full bg-slate-460 animate-bounce" style={{ animationDelay: "300ms" }}></span>
               </div>
             </div>
@@ -602,7 +602,7 @@ export default function ChatInterface() {
       </div>
 
       {/* LOWER NAVIGATION CONTROL AREA: SHORTCUTS & INPUT BOX */}
-      <div className="bg-gradient-to-t from-slate-950 via-slate-950 to-slate-900 border-t border-slate-850 p-4.5 space-y-3.5 z-10 shrink-0">
+      <div className="bg-gradient-to-t from-slate-950 via-slate-950 to-slate-900 border-t border-slate-800 p-4.5 space-y-3.5 z-10 shrink-0">
         
         {/* FAST CHEAT-SHEET SUGGESTIONS SELECTION ROW */}
         <div className="space-y-1.5">
@@ -616,7 +616,7 @@ export default function ChatInterface() {
               <button
                 key={scIdx}
                 onClick={() => handleSubmit(sc.text)}
-                className="whitespace-nowrap bg-slate-900/50 hover:bg-slate-900 border border-slate-850 hover:border-slate-750 text-slate-350 hover:text-white rounded-xl px-3.5 py-2 text-[11px] transition-colors cursor-pointer"
+                className="whitespace-nowrap bg-slate-900/50 hover:bg-slate-900 border border-slate-800 hover:border-slate-750 text-slate-350 hover:text-white rounded-xl px-3.5 py-2 text-[11px] transition-colors cursor-pointer"
                 disabled={isTyping}
               >
                 {sc.label}
