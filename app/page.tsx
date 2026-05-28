@@ -521,14 +521,14 @@ export default function Home() {
                 <p className={`text-[10px] font-bold font-mono mt-0.5 ${isDark ? "text-teal-400" : "text-teal-700"}`}>Semua Fitur Utama Gratis</p>
               </div>
               <ul className={`text-xs space-y-2 ${isDark ? "text-slate-400" : "text-slate-600"}`}>
-                <li className="flex items-center gap-2"><Check className="h-4 w-4 text-teal-500 text-teal-500 shrink-0" /> Perekaman asisten AI chat tak terbatas</li>
-                <li className="flex items-center gap-2"><Check className="h-4 w-4 text-teal-500 text-teal-500 shrink-0" /> Dashboard bagan diagram rincian keuntungan</li>
-                <li className="flex items-center gap-2"><Check className="h-4 w-4 text-teal-500 text-teal-500 shrink-0" /> 100% Modul Pojok Edukasi gratis</li>
-                <li className="flex items-center gap-2"><Check className="h-4 w-4 text-teal-500 text-teal-500 shrink-0" /> Penyimpanan browser teraman</li>
+                <li className="flex items-center gap-2"><Check className="h-4 w-4 text-teal-500 shrink-0" /> Perekaman asisten AI chat tak terbatas</li>
+                <li className="flex items-center gap-2"><Check className="h-4 w-4 text-teal-500 shrink-0" /> Dashboard bagan diagram rincian keuntungan</li>
+                <li className="flex items-center gap-2"><Check className="h-4 w-4 text-teal-500 shrink-0" /> 100% Modul Pojok Edukasi gratis</li>
+                <li className="flex items-center gap-2"><Check className="h-4 w-4 text-teal-500 shrink-0" /> Penyimpanan browser teraman</li>
               </ul>
             </div>
 
-            <div className={`rounded-2xl p-5 border space-y-3.5 transition-all duration-300 ${isDark ? "bg-linear-to-br from-teal-950/25 via-slate-900 to-indigo-950/20 border-teal-500/20" : "bg-linear-to-br from-teal-50/40 via-white to-indigo-50/25 border-teal-200 shadow-sm"}`}>
+            <div className={`keep-colors rounded-2xl p-5 border space-y-3.5 transition-all duration-300 ${isDark ? "bg-linear-to-br from-teal-950/25 via-slate-900 to-indigo-950/20 border-teal-500/20" : "bg-linear-to-br from-teal-50/40 via-white to-indigo-50/25 border-teal-200 shadow-sm"}`}>
               <div className={`pb-2 border-b ${isDark ? "border-slate-800" : "border-slate-100"}`}>
                 <div className="flex justify-between items-center">
                   <h4 className={`font-extrabold text-sm ${isDark ? "text-white" : "text-slate-900"}`}>Kemakmuran Sultan</h4>

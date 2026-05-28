@@ -245,7 +245,7 @@ body:has(.theme-light) {
 }
 
 .theme-light .bg-linear-to-r *,
-.theme-light .bg-linear-to-br *,
+.theme-light .bg-linear-to-br:not(.keep-colors) *,
 .theme-light .bg-linear-to-tr.from-emerald-600 *,
 .theme-light .bg-emerald-700 *,
 .theme-light .bg-emerald-600 *,
