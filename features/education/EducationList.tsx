@@ -104,7 +104,7 @@ const EDUCATION_MODULES: Module[] = [
         body: "Jika Anda melayani pembeli, Anda adalah 'karyawan' di bisnis Anda sendiri.\n\n• Misalkan keuntungan bersih bulanan warung Anda rata-rata Rp 4.000.000.\n• Tetapkan gaji Anda sebesar Rp 2.500.000 per bulan (atau Rp 80.000 per hari).\n• Biarkan sisa Rp 1.500.000 mengendap sebagai modal cadangan ekspansi.\n• Apabila terpaksa mengambil beras jualan untuk dimasak di rumah, WAJIB dicatatkan sebagai transaksi 'Pribadi' alias penarikan pribadi senilai harga modal."
       }
     ],
-    youtubeId: "98K5T_K-tYQ",
+    youtubeId: "7yW_GD-RoZY?si=0uqUR_W_cYPmOqaM",
     youtubeTitle: "Cara Mengelola & Pisahkan Keuangan Pribadi dan Bisnis",
     practiceScenario: {
       title: "Praktik Kasus: Minyak Goreng Rumah Tangga",
@@ -153,7 +153,7 @@ const EDUCATION_MODULES: Module[] = [
         body: "Rumus Margin Keuntungan kotor yang dianjurkan perbankan:\n\n• Harga Jual = HPP / (1 - Target Margin)\n• Jika HPP nasi goreng Rp 8.050 dan Anda mengincar Margin keuntungan bersih sebesar 40% (0.4):\n• Harga Jual = Rp 8.000 / (1 - 0.4) = Rp 8.000 / 0.6 = Rp 13.333.\n• Anda bisa membulatkannya menjadi Rp 13.500 atau Rp 14.000.\n• Jika Anda sekadar menambahkan Rp 3.000 langsung (Markup), potensi untung Anda sering tergerus fluktuasi harga komoditas pasar."
       }
     ],
-    youtubeId: "tQd64j0lOkk",
+    youtubeId: "H-DeO-hnyTc?si=wl3efQjM40-QFQxv",
     youtubeTitle: "Cara Menghitung HPP & Menentukan Harga Jual Produk UMKM",
     practiceScenario: {
       title: "Praktik Kasus: Keripik Singkong Renyah",
@@ -956,7 +956,9 @@ export default function EducationList() {
                               {selectedYt ? (
                                 <div className="relative pb-[56.25%] h-0 rounded-xl overflow-hidden border border-slate-800">
                                   <iframe
-                                    src={`https://www.youtube.com/embed/${currentModule.youtubeId}?autoplay=1`}
+                                    src={currentModule.youtubeId?.includes("?") 
+                                      ? `https://www.youtube.com/embed/${currentModule.youtubeId}&autoplay=1` 
+                                      : `https://www.youtube.com/embed/${currentModule.youtubeId}?autoplay=1`}
                                     title="Video Player Course"
                                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                                     allowFullScreen
