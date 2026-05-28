@@ -629,7 +629,7 @@ export default function EducationList() {
                       </div>
 
                       {/* CARD FOOTER INTERACTIVE ACTION */}
-                      <div className="p-5 pt-0 border-t border-slate-900/40 flex items-center justify-between mt-auto">
+                      <div className="p-5 pt-0 flex items-center justify-between mt-auto">
                         <span className="text-[10px] text-slate-500 font-mono">Status: {isCompleted ? "Selesai" : "Tersedia Bebas"}</span>
                         <div className="text-xs font-bold text-indigo-400 flex items-center gap-1 group-hover:text-indigo-300 transition-colors">
                           Detail Materi ➔
@@ -942,14 +942,15 @@ export default function EducationList() {
 
                           {/* Video Guide Component Block */}
                           {currentModule.youtubeId && activeStepIdx === 0 && (
-                            <div className="max-w-xl border border-rose-500/10 rounded-2xl bg-slate-950 p-4 space-y-3.5">
+                            <div className="max-w-xl border border-orange-500/10 rounded-2xl bg-slate-950 p-4 space-y-3.5">
                               <div className="flex items-center space-x-2.5">
-                                <div className="h-8.5 w-8.5 rounded-xl bg-red-650/15 flex items-center justify-center text-red-500 shrink-0">
-                                  <Play className="h-4 w-4 fill-red-500 text-red-500" />
+                                <div className="h-8.5 w-8.5 rounded-xl bg-orange-500/15 flex items-center justify-center text-orange-500 shrink-0">
+                                  <Play className="h-4 w-4 fill-orange-500 text-orange-500" />
                                 </div>
                                 <div className="text-xs">
                                   <h5 className="font-extrabold text-white leading-tight">{currentModule.youtubeTitle}</h5>
                                   <p className="text-[10px] text-slate-500">Video tutorial terpilih dari kreator keuangan digital</p>
+                                  {/* Actually wait, check if text-white and text-slate-550 are used correctly here for light/dark themes */}
                                 </div>
                               </div>
 
@@ -968,7 +969,7 @@ export default function EducationList() {
                               ) : (
                                 <button
                                   onClick={() => setSelectedYt(currentModule.youtubeId!)}
-                                  className="w-full py-2 bg-red-650 hover:bg-red-500 active:scale-[0.99] text-white text-[10px] font-bold rounded-xl uppercase tracking-wider transition-all cursor-pointer"
+                                  className="w-full py-2 bg-orange-500 hover:bg-orange-600 active:scale-[0.99] text-white text-[10px] font-bold rounded-xl uppercase tracking-wider transition-all cursor-pointer"
                                 >
                                   Tonton Video Tutorial Kelas 🎗
                                 </button>

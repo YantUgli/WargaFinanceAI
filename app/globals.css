@@ -745,5 +745,81 @@ body:has(.theme-light) {
   color: #ffffff !important;
 }
 
+/* ========================================================
+   WARGAFINANCE AI LIGHT THEME HIGH CONTRAST QUIZ SOLUTIONS
+   ======================================================== */
+
+.theme-light .bg-green-950\/40 {
+  background-color: #d1fae5 !important; /* emerald-100 / light green background */
+  border-color: #10b981 !important; /* emerald-500 */
+  color: #065f46 !important; /* emerald-800 / deep readable green text */
+}
+
+.theme-light .bg-green-950\/40 * {
+  color: #065f46 !important;
+}
+
+.theme-light .bg-green-950\/30 {
+  background-color: #e6fbf1 !important; /* soft helper green */
+  border-color: #059669 !important; /* emerald-600 */
+  color: #047857 !important; /* emerald-700 */
+}
+
+.theme-light .bg-green-950\/30 * {
+  color: #047857 !important;
+}
+
+.theme-light .bg-red-950\/40 {
+  background-color: #fee2e2 !important; /* red-100 / light red background */
+  border-color: #f87171 !important; /* red-400 */
+  color: #991b1b !important; /* red-800 / deep readable red text */
+}
+
+.theme-light .bg-red-950\/40 * {
+  color: #991b1b !important;
+}
+
+.theme-light .bg-red-950\/20 {
+  background-color: #fef2f2 !important; /* very warm soft alert red */
+  border-color: #fee2e2 !important;
+  color: #991b1b !important; /* red-800 */
+}
+
+.theme-light .bg-red-950\/20 * {
+  color: #991b1b !important;
+}
+
+.theme-light .text-green-300,
+.theme-light .text-green-305 {
+  color: #15803d !important; /* green-700 font */
+}
+
+.theme-light .text-red-300,
+.theme-light .text-red-350 {
+  color: #b91c1c !important; /* red-700 font */
+}
+
+/* ========================================================
+   WARGAFINANCE AI NAVIGATION BUTTONS LIGHT THEME OVERRIDES
+   ======================================================== */
+
+/* Button "Kembali" hover style in light theme: lighter slate accent */
+.theme-light button.hover\:bg-slate-800:hover,
+.theme-light .hover\:bg-slate-800:hover {
+  background-color: #cbd5e1 !important; /* slate-300 */
+  color: #0d1527 !important; /* deep text for high readability */
+  border-color: #94a3b8 !important; /* slate-400 border */
+}
+
+/* Button "Selesai, Kembali ke Katalog" in light theme: solid indigo background */
+.theme-light .bg-indigo-608 {
+  background-color: #4f46e5 !important; /* solid indigo-600 */
+  color: #ffffff !important;
+}
+
+.theme-light .bg-indigo-608:hover {
+  background-color: #4338ca !important; /* dark indigo-700 on hover */
+  color: #ffffff !important;
+}
 
 
