@@ -75,7 +75,7 @@ Format JSON yang diharapkan:
 }`;
 
       const response = await ai.models.generateContent({
-        model: "gemini-3.5-flash",
+        model: "gemini-2.5-flash-lite",
         contents: [
           { role: "user", parts: [{ text: `${systemPrompt}\n\nLaporan transaksi saat ini: "${message}"` }] }
         ],
