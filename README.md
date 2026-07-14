@@ -1,10 +1,21 @@
 # WargaFinance AI
 
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
+[![CI](https://github.com/YantUgli/WargaFinanceAI/actions/workflows/ci.yml/badge.svg)](https://github.com/YantUgli/WargaFinanceAI/actions/workflows/ci.yml)
+
 **WargaFinance AI** is a chat-first bookkeeping and financial-literacy platform for
 Indonesian micro and small businesses (UMKM) — warungs, food stalls, home-based
 shops. Instead of filling out forms, an owner just types what happened ("laku 12
 porsi 20rb", "beli gas 45 ribu") and an AI assistant parses it into a structured
 transaction: type, amount, category, and date.
+
+## Contents
+
+- [How the two clients relate](#how-the-two-clients-relate)
+- [Tech stack at a glance](#tech-stack-at-a-glance)
+- [Quick start](#quick-start)
+- [Contributing](#contributing)
+- [License](#license)
 
 This repository is a **monorepo** containing two independent clients that share
 the same AI-parsing backend:
@@ -73,10 +84,12 @@ flutter run
 See each sub-project's README for environment variables, full feature lists,
 API details, and build/deploy instructions.
 
+## Contributing
+
+Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for local
+setup, branch/PR conventions, and how to run lint/tests before opening a PR.
+
 ## License
 
-<!-- TODO: add license -->
+Licensed under the Apache License, Version 2.0 — see [LICENSE](LICENSE).
 
-## Author
-
-Bryant Nanur — `<repo-url>`

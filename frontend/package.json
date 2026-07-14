@@ -1,13 +1,32 @@
 {
   "name": "wargafinance-ai",
   "version": "0.1.0",
+  "description": "Chat-first bookkeeping and financial-literacy platform for Indonesian UMKM, with AI-powered transaction parsing.",
+  "author": "YantUgli",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/YantUgli/WargaFinanceAI.git"
+  },
+  "keywords": [
+    "umkm",
+    "bookkeeping",
+    "financial-literacy",
+    "ai",
+    "nextjs",
+    "chat"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "next dev -p 3000",
     "build": "next build",
     "start": "node server.ts",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test": "vitest run"
   },
   "dependencies": {
     "@google/genai": "latest",
@@ -30,6 +49,7 @@
     "eslint-config-next": "15.1.0",
     "postcss": "^8",
     "tailwindcss": "^4.0.0",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^3.0.0"
   }
 }
