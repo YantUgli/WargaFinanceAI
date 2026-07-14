@@ -129,8 +129,8 @@ export default function Home() {
       <div id="landing-container" className={`min-h-screen ${isDark ? "theme-dark bg-slate-950 text-slate-100" : "theme-light bg-slate-50 text-slate-900"} flex flex-col overflow-x-hidden font-sans relative transition-all duration-300`}>
         
         {/* Decorative background grids */}
-        <div className={`absolute top-0 left-1/4 w-[450px] h-[450px] ${isDark ? "bg-teal-500/10" : "bg-teal-500/5"} rounded-full filter blur-[100px] pointer-events-none`}></div>
-        <div className={`absolute top-[1800px] right-1/4 w-[500px] h-[500px] ${isDark ? "bg-emerald-500/5" : "bg-emerald-500/3"} rounded-full filter blur-[120px] pointer-events-none`}></div>
+        <div className={`absolute top-0 left-1/4 w-112.5 h-112.5 ${isDark ? "bg-teal-500/10" : "bg-teal-500/5"} rounded-full filter blur-[100px] pointer-events-none`}></div>
+        <div className={`absolute top-450 right-1/4 w-125 h-125 ${isDark ? "bg-emerald-500/5" : "bg-emerald-500/3"} rounded-full filter blur-[120px] pointer-events-none`}></div>
 
         {/* Floating Top navigation row */}
         <header className={`border-b ${isDark ? "border-slate-900 bg-slate-950/80" : "border-slate-200 bg-white/80"} backdrop-blur-md sticky top-0 z-50 px-6 py-4 shrink-0 transition-all duration-300`}>
@@ -236,7 +236,7 @@ export default function Home() {
                 </div>
                 <span className={`text-[9px] font-mono px-2 py-0.5 rounded border font-bold ${isDark ? "text-teal-300 bg-teal-950 border-teal-900" : "text-teal-700 bg-teal-50 border-teal-200"}`}>whatsapp gateway</span>
               </div>
-              <div className="space-y-2.5 min-h-[90px] flex flex-col justify-end">
+              <div className="space-y-2.5 min-h-22.5 flex flex-col justify-end">
                 <div className={`p-3 rounded-2xl rounded-tr-none text-xs text-right max-w-[85%] ml-auto border ${isDark ? "bg-slate-950 border-slate-800 text-white" : "bg-indigo-600 border-indigo-700 text-white shadow-sm"}`}>
                   Laku untung jual beras 3 karung terkumpul 450 ribu pak!
                 </div>
@@ -322,7 +322,7 @@ export default function Home() {
                   <span className="text-xs font-bold text-white">Interactive Preview (Autoplay)</span>
                 </div>
               </div>
-              <div className={`p-4 h-[220px] flex flex-col justify-end space-y-3.5 overflow-hidden transition-all duration-300 ${isDark ? "bg-slate-900" : "bg-slate-50"}`}>
+              <div className={`p-4 h-55 flex flex-col justify-end space-y-3.5 overflow-hidden transition-all duration-300 ${isDark ? "bg-slate-900" : "bg-slate-50"}`}>
                 <AnimatePresence>
                   {simMessages.map((msg, idx) => (
                     <motion.div

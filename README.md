@@ -1,20 +1,82 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# WargaFinance AI
 
-# Run and deploy your AI Studio app
+**WargaFinance AI** is a chat-first bookkeeping and financial-literacy platform for
+Indonesian micro and small businesses (UMKM) — warungs, food stalls, home-based
+shops. Instead of filling out forms, an owner just types what happened ("laku 12
+porsi 20rb", "beli gas 45 ribu") and an AI assistant parses it into a structured
+transaction: type, amount, category, and date.
 
-This contains everything you need to run your app locally.
+This repository is a **monorepo** containing two independent clients that share
+the same AI-parsing backend:
 
-View your app in AI Studio: https://ai.studio/apps/fcf0a8ac-6a2b-4983-9ec4-0ceb0e2c7b82
+```
+WargaFinanceAI/
+├── frontend/   Next.js 15 web app — landing page, chat AI, dashboard, education
+│               modules, and the /api/chat endpoint that both clients rely on.
+└── flutter/    Android app (Flutter) — mobile companion built for a Mobile
+                Programming university assignment (UAS), with full local
+                SQLite persistence.
+```
 
-## Run Locally
+- [`frontend/README.md`](frontend/README.md) — web app docs
+- [`flutter/README.md`](flutter/README.md) — mobile app docs
 
-**Prerequisites:**  Node.js
+## How the two clients relate
 
+The Next.js app under `frontend/` is not just a website — its `POST /api/chat`
+route is the **AI backend** for both clients. It wraps the Gemini API
+(`gemini-2.5-flash-lite`) to turn free-text messages into structured transaction
+JSON, with a deterministic local parser as a fallback when no API key is
+configured or the request fails.
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+```
+┌─────────────────┐        POST /api/chat        ┌──────────────────────┐
+│  frontend/ (web) │ ───────────────────────────▶ │  Gemini API           │
+│  chat UI itself  │ ◀─────────────────────────── │  (gemini-2.5-flash-   │
+└─────────────────┘        JSON transaction       │   lite)                │
+                                                    └──────────────────────┘
+┌─────────────────┐        POST {BASE_URL}       ┌──────────────────────┐
+│ flutter/ (mobile)│ ───────────────/api/chat────▶│  same frontend server │
+│  Android app     │ ◀─────────────────────────── │  (deployed or LAN)    │
+└─────────────────┘   falls back to local Dart    └──────────────────────┘
+                       parser if unreachable
+```
+
+The web app's transaction data lives in the browser's `localStorage`; the
+Flutter app keeps its own local **SQLite** database and only calls the web
+backend for AI text parsing — the two clients do not share a database.
+
+## Tech stack at a glance
+
+| | `frontend/` (web) | `flutter/` (mobile) |
+|---|---|---|
+| Platform | Next.js 15, React 19, TypeScript | Flutter (Android) |
+| Styling / UI | Tailwind CSS v4, lucide-react, motion | Material widgets, `fl_chart` |
+| AI | `@google/genai` (Gemini) + local fallback parser | calls frontend's `/api/chat` + local Dart fallback parser |
+| Persistence | `localStorage` (no database) | SQLite (`sqflite`) |
+| State | custom pub-sub store (`chatStore.ts`) | `provider` |
+
+## Quick start
+
+```bash
+# Web app
+cd frontend
+npm install
+npm run dev        # http://localhost:3000
+
+# Mobile app (Android emulator/device)
+cd flutter
+flutter pub get
+flutter run
+```
+
+See each sub-project's README for environment variables, full feature lists,
+API details, and build/deploy instructions.
+
+## License
+
+<!-- TODO: add license -->
+
+## Author
+
+Bryant Nanur — `<repo-url>`
