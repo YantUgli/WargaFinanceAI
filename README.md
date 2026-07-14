@@ -40,17 +40,24 @@ route is the **AI backend** for both clients. It wraps the Gemini API
 JSON, with a deterministic local parser as a fallback when no API key is
 configured or the request fails.
 
-```
-┌─────────────────┐        POST /api/chat        ┌──────────────────────┐
-│  frontend/ (web) │ ───────────────────────────▶ │  Gemini API           │
-│  chat UI itself  │ ◀─────────────────────────── │  (gemini-2.5-flash-   │
-└─────────────────┘        JSON transaction       │   lite)                │
-                                                    └──────────────────────┘
-┌─────────────────┐        POST {BASE_URL}       ┌──────────────────────┐
-│ flutter/ (mobile)│ ───────────────/api/chat────▶│  same frontend server │
-│  Android app     │ ◀─────────────────────────── │  (deployed or LAN)    │
-└─────────────────┘   falls back to local Dart    └──────────────────────┘
-                       parser if unreachable
+```mermaid
+flowchart TD
+    WEB["frontend/ (web)<br/>chat UI in browser"]
+    MOB["flutter/ (mobile)<br/>Android app"]
+    API["frontend/ Next.js server<br/>POST /api/chat"]
+    GEMINI["Gemini API<br/>gemini-2.5-flash-lite"]
+    FALLBACK["Local fallback parser<br/>(no API key / Gemini error)"]
+    DARTFB["Local Dart parser<br/>(flutter/ offline fallback)"]
+
+    WEB -->|"POST /api/chat"| API
+    MOB -->|"POST {BASE_URL}/api/chat"| API
+    API --> GEMINI
+    GEMINI -->|"JSON transaction"| API
+    API -.->|"no API key or Gemini error"| FALLBACK
+    FALLBACK -.-> API
+    API -->|"JSON transaction"| WEB
+    API -->|"JSON transaction"| MOB
+    MOB -.->|"server unreachable"| DARTFB
 ```
 
 The web app's transaction data lives in the browser's `localStorage`; the
