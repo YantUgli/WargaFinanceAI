@@ -55,7 +55,6 @@ export default function ProfileMenu({ user, isDemo, onLogout }: ProfileMenuProps
       document.removeEventListener("keydown", onKeyDown);
       document.removeEventListener("pointerdown", onPointerDown);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, confirming]);
 
   return (
