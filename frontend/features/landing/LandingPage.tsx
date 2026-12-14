@@ -241,11 +241,11 @@ export default function LandingPage() {
   return (
     <div className="flex min-h-dvh flex-col bg-surface pb-24 text-ink lg:pb-0">
       <header className={`${container} flex h-16 items-center gap-8 lg:h-[72px]`}>
-        <span className="flex flex-col leading-tight">
-          <span className="text-lg font-extrabold tracking-tight [font-variation-settings:'wdth'_112] lg:text-xl">
+        <span className="flex shrink-0 flex-col leading-tight">
+          <span className="whitespace-nowrap text-lg font-extrabold tracking-tight [font-variation-settings:'wdth'_112] lg:text-xl">
             WargaFinance AI
           </span>
-          <span className="text-[13px] font-semibold text-ink-muted">Buku Kas &amp; Kelas Bisnis</span>
+          <span className="hidden whitespace-nowrap text-[13px] font-semibold text-ink-muted sm:block">Buku Kas &amp; Kelas Bisnis</span>
         </span>
         <nav aria-label="Bagian halaman" className="ml-auto hidden items-center gap-1 lg:flex">
           {[
@@ -269,7 +269,7 @@ export default function LandingPage() {
           >
             Masuk
           </Link>
-          <Link href="/register" className={`${primaryButton} hidden lg:inline-flex`}>
+          <Link href="/register" className={`${primaryButton} max-lg:hidden`}>
             Daftar gratis
           </Link>
         </div>
