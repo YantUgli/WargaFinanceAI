@@ -19,6 +19,7 @@ import PanelLayout from "../workspace/PanelLayout";
 import LembarHariIni from "../workspace/LembarHariIni";
 import Amount from "../workspace/Amount";
 import { isDemoAccount } from "@/lib/userStorage";
+import { cashAdvice } from "@/lib/advice";
 
 const UNDO_WINDOW_MS = 6000;
 
@@ -108,44 +109,8 @@ export default function DashboardUI() {
   ];
   const categoryMax = Math.max(1, ...categories.map((c) => c.value));
 
-  // Advice from the period's business figures
-  const overheadAudit = (() => {
-    if (totals.pemasukan === 0) {
-      return {
-        status: "Aman",
-        ratio: 0,
-        advice: "Pembukuan Anda masih bersih. Laporkan jualan pertama di chat untuk melihat ulasan performa usaha!",
-      };
-    }
-    const ratio = totals.pengeluaran / totals.pemasukan;
-    if (ratio > 0.85) {
-      return {
-        status: "Rawan (Bocor Kas)",
-        ratio,
-        advice:
-          "Waspada! Pengeluaran melebihi 85% pemasukan. Kas harian warung terancam habis terkikis modal. Sebisa mungkin batasi ambil kas untuk keperluan pribadi (prive) atau alihkan belanja bahan pokok ke pasar induk yang lebih murah.",
-      };
-    }
-    if (ratio > 0.5) {
-      return {
-        status: "Perlu Awasi Biaya",
-        ratio,
-        advice:
-          "Pengeluaran berada di rentang 50%-85% pemasukan. Selidiki pengeluaran operasional sekunder dan naikkan frekuensi promosi agar penjualan porsi harian meroket!",
-      };
-    }
-    return {
-      status: "Sangat Sehat",
-      ratio,
-      advice:
-        "Mantap jiwa! Biaya pengeluaran terkendali di bawah 50% dari uang masuk. Pertahankan kontrol stok ini, kumpulkan keuntungan sebagai tabungan ekspansi toko!",
-    };
-  })();
-  const statusTone = overheadAudit.status.includes("Rawan")
-    ? "text-expense"
-    : overheadAudit.status.includes("Awasi")
-      ? "text-ink"
-      : "text-income";
+  // Plain-words advice, judged over a window long enough to be fair
+  const advice = cashAdvice(transactions, period, today);
 
   // History: period + filters, grouped by day (newest first)
   const filtered = inPeriod.filter((tx) => {
@@ -430,13 +395,11 @@ export default function DashboardUI() {
               <h2 id="saran-title" className="text-xl font-bold">
                 Saran Keuangan WargaFinance
               </h2>
-              <p className="mt-2 text-base">
-                Kelayakan: <strong className={`font-bold ${statusTone}`}>{overheadAudit.status}</strong>
-                {totals.pemasukan > 0 && (
-                  <span className="text-ink-muted"> · pengeluaran {Math.round(overheadAudit.ratio * 100)}% dari pemasukan</span>
-                )}
-              </p>
-              <p className="mt-2 max-w-[65ch] text-base leading-relaxed text-ink">{overheadAudit.advice}</p>
+              {advice.lines.map((line) => (
+                <p key={line} className="mt-2 max-w-[65ch] text-base leading-relaxed text-ink">
+                  {line}
+                </p>
+              ))}
             </section>
           </div>
         ) : (
@@ -662,7 +625,7 @@ export default function DashboardUI() {
                           editingId === tx.id ? (
                             <li key={tx.id} className="p-4">
                               <TransactionEditForm
-                                initial={{ deskripsi: tx.deskripsi, nominal: tx.nominal, tipe: tx.tipe, kategori: tx.kategori }}
+                                initial={{ deskripsi: tx.deskripsi, nominal: tx.nominal, tipe: tx.tipe, kategori: tx.kategori, tanggal: tx.tanggal }}
                                 onCancel={() => setEditingId(null)}
                                 onSave={(draft) => {
                                   updateTransaction(tx.id, draft);
