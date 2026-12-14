@@ -1,0 +1,92 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+Mobile web on a budget Android phone is the primary usage reality; desktop is secondary. A separate Flutter (Android) client lives in `flutter/` and must be able to adopt the same design language (see Capabilities and Constraints).
+
+## Users
+
+**Primary:** the warung owner themself: a micro-business owner (warung, street food / kuliner kaki lima, small home-based shop), roughly 30 to 60 years old, using a budget Android phone. They record money in and out in short bursts between serving customers, and do a fuller tally at closing time at night. They are not accountants and do not want to learn bookkeeping vocabulary; they want to know whether today was worth it.
+
+No secondary audiences are confirmed. Lecturers/assessors and portfolio reviewers see the product because of its project status (see Evidence on Hand), but the design serves the owner, not them.
+
+## Product Purpose
+
+WargaFinance AI is a chat-first bookkeeping and business-literacy tool for Indonesian micro businesses (UMKM). The owner types what happened in everyday language ("laku 12 porsi 20rb", "beli gas 45 ribu"); an AI assistant turns it into a structured cash-book entry (type, amount, category, date). The workspace answers one question first: how much profit did I make today, against my own daily target. Free, built-in lessons teach the money skills that make that number better.
+
+Success: an owner can record an entry in seconds without a form, trust that the entry is right (and fix it when it is not), and read today's profit at a glance at closing time.
+
+## Positioning
+
+Four confirmed differentiators, held together:
+
+1. **Record by talking, not by form.** Type an entry the way you would tell a friend; the AI structures it. A deterministic local parser keeps recording possible when the AI is unavailable.
+2. **Daily profit is the headline.** "Hari ini untung berapa, dibanding target?" leads the workspace, not totals, ratios, or charts.
+3. **Free business education inside the same app.** HPP and pricing, basic financial literacy (separating shop money from personal money, prive), cash flow, and business licensing (NIB via OSS, halal self-declare), each with a worked warung case and a short quiz.
+4. **Data stays on the phone.** No server-side account or cloud database: accounts and the cash book live in the browser's `localStorage` (the Flutter client uses on-device SQLite). Only the text of a chat message is sent to the parsing endpoint.
+
+## Operating Context
+
+- **When:** in short bursts between customers during service (one-handed, often greasy or wet hands, standing, bright or mixed light, noisy), and a longer sitting at closing time at night to check the day.
+- **Device:** budget Android phone, small screen, modest CPU, sometimes patchy mobile data.
+- **Rituals and materials the product replaces or sits next to:** the handwritten buku kas / notebook, nota and struk receipts, the cash drawer or tin, WhatsApp chats with suppliers and family, market shopping (kulakan) for bahan baku, paying gas (elpiji "gas melon"), listrik token, and stall rent.
+- **Vocabulary the owner uses:** laku, terjual, kulakan, belanja, modal, untung, rugi, prive / ambil uang pribadi, gas melon, token listrik, sewa lapak.
+
+## Capabilities and Constraints
+
+**Confirmed capabilities (web, `frontend/`):**
+- Logged-out landing page and client-side login/register (`/login`, `/register`; accounts in `localStorage`). Demo account: budi@wargafinance.com.
+- Workspace with three tabs, kept as the structure: **Chat** (record by text), **Dashboard** (today's profit vs target, totals, category breakdown, history grouped by day, manual entry and filtering), **Edukasi** (five modules with lessons, a worked case, and a quiz).
+- `POST /api/chat` wraps Gemini (`gemini-2.5-flash-lite`) and falls back to a deterministic local parser; it also serves the Flutter client.
+- Per-account storage (`wargafinance_<slot>::<email>`), edit and undo on entries, capital injection (`modal_masuk`) and personal withdrawal (`pribadi`/prive) counted as cash flow but excluded from profit.
+- Transaction categories. Income: penjualan, keuntungan, modal_masuk, lain_lain. Expense: bahan_baku, operasional, pribadi, kerugian, lain_lain.
+
+**Constraints:**
+- Keep the existing Indonesian copy. Only jargon and fabricated claims are replaced, and each replacement is listed for approval before it ships.
+- Keep the three-tab structure (Chat / Dashboard / Edukasi). Plainer tab names are a proposal, not yet a decision (for example "Catat / Buku Kas / Belajar" in place of "Obrolan Asisten AI / Analitik Holistik / Pojok Edukasi").
+- The design must be portable to the Flutter app: semantic tokens that map onto Material `ThemeData` / `ColorScheme` / `TextTheme`, and no web-only technique as the core of the identity.
+- No backend database and no cloud sync; do not design flows that imply one.
+
+**Explicitly undecided:**
+- Light or dark as the default theme. Dark mode is not a binding commitment; light may become the default.
+- Final tab labels and the jargon replacement list (proposed, awaiting approval).
+- Whether an AI-parsed entry is shown as a draft to confirm before it is saved.
+
+## Brand Commitments
+
+- **Name:** WargaFinance AI.
+- **Voice:** Indonesian, warm and colloquial, specific to warung life (kulakan, gas melon, bon jajan anak). Plain words over accounting or tech jargon ("Analitik Holistik", "Kabin Finansial", "Proporsional Struktur Kasir" are the kind of phrasing to retire).
+- No logo, palette, or typeface is a binding commitment; the current dark teal/emerald look is not to be preserved.
+
+## Evidence on Hand
+
+**Real and usable:**
+- The working product itself: chat parsing, the cash book, the five education modules and their content (`frontend/features/education/EducationList.tsx`).
+- Demo data for the demo account (seeded entries such as ayam geprek sales, minyak goreng purchases, stall rent in `frontend/features/chat/chatStore.ts`). It is demonstration data and must be labelled as an example wherever a visitor could take it as real.
+- The open-source repository (Apache-2.0) and README.
+
+**Absences, not to fabricate:**
+- This is a university / portfolio project. There are **no real users, no real testimonials, no real usage statistics, no real pricing, and no accreditation or certification**.
+- The current landing claims "12.800+ SME Terdaftar", "Rp 5.2M+ Capaian Untung", "99.1%", the named testimonials (Bu Minah, Siska Amelia, and others), "Terakreditasi", "bersertifikat", the "whatsapp gateway" badge (there is no WhatsApp integration), and the "Selamanya Rp 0" / "Kemakmuran Sultan IDR 19k" pricing tiers are fabricated. They must be removed, or shown only as clearly labelled examples.
+- There is no thermal printer, Excel tax export, or multi-branch feature; do not advertise them.
+
+## Product Principles
+
+1. **Today's profit first.** Every surface should help the owner answer "untung berapa hari ini?" faster.
+2. **Talk, don't fill forms.** Free text is the primary input; forms exist only to correct.
+3. **The owner's words, not the accountant's.** Use the vocabulary they already speak; explain a term the first time it matters.
+4. **Trustworthy and recoverable.** Nothing is recorded silently or lost silently; every entry can be checked, edited, and undone. The data belongs to the owner and stays on their phone.
+5. **Honest about what it is.** No invented users, numbers, endorsements, or features.
+
+## Accessibility & Inclusion
+
+Derived from the confirmed user profile and operating context; no formal standard was named by the owner of the project, so WCAG 2.1 AA is the working target (inferred, open to change).
+
+- Users aged roughly 30 to 60 on small budget screens: body text at least 16px, no label under 12px, and text contrast meeting WCAG 2.1 AA.
+- One-handed, interrupted use: large touch targets, primary actions within thumb reach, input fields at 16px so mobile browsers do not zoom.
+- Visible keyboard focus, labelled inputs and buttons, and income/expense signalled by sign or word as well as colour.
+- Motion only for state changes, respecting `prefers-reduced-motion`.
