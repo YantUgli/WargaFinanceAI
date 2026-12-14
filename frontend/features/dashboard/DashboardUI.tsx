@@ -1,873 +1,753 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { 
-  BarChart3, 
-  TrendingUp, 
-  TrendingDown, 
-  Plus, 
-  Trash2, 
-  Filter, 
-  Search, 
-  Sparkles,
-  Calendar,
-  Layers,
-  Calculator,
-  Info,
-  Clock,
-  Check,
-  AlertTriangle
-} from "lucide-react";
-import { motion, AnimatePresence } from "motion/react";
+import React, { useEffect, useRef, useState } from "react";
+import { Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useChatStore, Transaction } from "../chat/chatStore";
+import TransactionEditForm from "../chat/TransactionEditForm";
+import { categoryLabel, computeTotals, isPersonalWithdrawal, type TxType } from "@/lib/ledger";
+import {
+  PERIODS,
+  PERIOD_LABELS,
+  dayStatus,
+  filterByPeriod,
+  localISODate,
+  periodTarget,
+  type Period,
+} from "@/lib/period";
+import { formatIndoDate, formatRupiah, formatTypedAmount } from "@/lib/format";
+import PanelLayout from "../workspace/PanelLayout";
+import LembarHariIni from "../workspace/LembarHariIni";
+import Amount from "../workspace/Amount";
+import { isDemoAccount } from "@/lib/userStorage";
+
+const UNDO_WINDOW_MS = 6000;
+
+const LEMBAR_LABELS: Record<Period, string> = {
+  hari: "Untung hari ini",
+  "7hari": "Untung 7 hari terakhir",
+  bulan: "Untung bulan ini",
+  semua: "Untung semua catatan",
+};
+
+type View = "ringkasan" | "riwayat";
 
 export default function DashboardUI() {
-  const { 
-    transactions, 
-    targetLaba, 
-    setTargetLaba, 
-    addTransaction, 
+  const {
+    transactions,
+    targetLaba,
+    targetIsSet,
+    setTargetLaba,
+    addTransaction,
     deleteTransaction,
-    user 
+    restoreTransaction,
+    updateTransaction,
+    user,
   } = useChatStore();
 
-  const [mounted, setMounted] = useState(false);
+  const [period, setPeriod] = useState<Period>("hari");
+  const [view, setView] = useState<View>("ringkasan");
+  const viewTabRefs = useRef<Record<View, HTMLButtonElement | null>>({ ringkasan: null, riwayat: null });
 
-  // Sub-navigation view state
-  const [activeSubTab, setActiveSubTab] = useState<"ikhtisar" | "historis">("ikhtisar");
-
-  // Manual logging form states
+  // Manual entry
   const [showAddForm, setShowAddForm] = useState(false);
   const [manualDesk, setManualDesk] = useState("");
   const [manualNom, setManualNom] = useState("");
-  const [manualType, setManualType] = useState<"pemasukan" | "pengeluaran">("pemasukan");
+  const [manualType, setManualType] = useState<TxType>("pemasukan");
   const [manualCat, setManualCat] = useState("penjualan");
-  const [manualDate, setManualDate] = useState("");
+  const [manualDate, setManualDate] = useState(() => localISODate());
+  const [manualNomError, setManualNomError] = useState("");
+  const manualNomRef = useRef<HTMLInputElement | null>(null);
 
-  // Filtering ledger states
-  const [filterType, setFilterType] = useState<"all" | "pemasukan" | "pengeluaran">("all");
+  // Filters
+  const [filterType, setFilterType] = useState<"all" | TxType>("all");
   const [filterCat, setFilterCat] = useState("all");
   const [searchTerm, setSearchTerm] = useState("");
 
-  // Targets harian input state
-  const [targetInput, setTargetInput] = useState(String(targetLaba));
+  // Target editing (inside the field)
+  const [editingTarget, setEditingTarget] = useState(false);
+  const [targetDigits, setTargetDigits] = useState(String(targetLaba));
+  const [targetError, setTargetError] = useState("");
+  const [targetSaved, setTargetSaved] = useState(false);
+  const targetInputRef = useRef<HTMLInputElement | null>(null);
+  const targetButtonRef = useRef<HTMLButtonElement | null>(null);
 
-  // Sandbox-safe inline delete confirmation code
+  // Row actions
   const [deleteIdConfirm, setDeleteIdConfirm] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [undoItem, setUndoItem] = useState<{ tx: Transaction; index: number } | null>(null);
+  const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    setMounted(true);
-    setManualDate(new Date().toISOString().split("T")[0]);
+    return () => {
+      if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    };
   }, []);
 
-  if (!mounted) {
-    return (
-      <div className="flex-1 flex flex-col items-center justify-center bg-slate-900 text-slate-400">
-        <p className="text-xs font-mono">Memuat Dashboard Analitis...</p>
-      </div>
-    );
-  }
+  useEffect(() => {
+    if (editingTarget) targetInputRef.current?.focus();
+  }, [editingTarget]);
 
-  // Handle manual transaction creations
+  useEffect(() => {
+    if (!targetSaved) return;
+    const t = setTimeout(() => setTargetSaved(false), 4000);
+    return () => clearTimeout(t);
+  }, [targetSaved]);
+
+  const today = localISODate();
+  const inPeriod = filterByPeriod(transactions, period, today);
+  const totals = computeTotals(inPeriod);
+  const target = targetIsSet ? periodTarget(targetLaba, period, today) : null;
+
+  // Category sums for the period
+  const sumOf = (pred: (t: Transaction) => boolean) => inPeriod.filter(pred).reduce((s, t) => s + t.nominal, 0);
+  const categories = [
+    { label: "Penjualan", value: sumOf((t) => t.tipe === "pemasukan" && t.kategori === "penjualan"), tone: "income" as const },
+    { label: "Bahan Baku", value: sumOf((t) => t.tipe === "pengeluaran" && t.kategori === "bahan_baku"), tone: "expense" as const },
+    { label: "Operasional", value: sumOf((t) => t.tipe === "pengeluaran" && t.kategori === "operasional"), tone: "expense" as const },
+    { label: "Prive", value: sumOf(isPersonalWithdrawal), tone: "muted" as const },
+  ];
+  const categoryMax = Math.max(1, ...categories.map((c) => c.value));
+
+  // Advice from the period's business figures
+  const overheadAudit = (() => {
+    if (totals.pemasukan === 0) {
+      return {
+        status: "Aman",
+        ratio: 0,
+        advice: "Pembukuan Anda masih bersih. Laporkan jualan pertama di chat untuk melihat ulasan performa usaha!",
+      };
+    }
+    const ratio = totals.pengeluaran / totals.pemasukan;
+    if (ratio > 0.85) {
+      return {
+        status: "Rawan (Bocor Kas)",
+        ratio,
+        advice:
+          "Waspada! Pengeluaran melebihi 85% pemasukan. Kas harian warung terancam habis terkikis modal. Sebisa mungkin batasi ambil kas untuk keperluan pribadi (prive) atau alihkan belanja bahan pokok ke pasar induk yang lebih murah.",
+      };
+    }
+    if (ratio > 0.5) {
+      return {
+        status: "Perlu Awasi Biaya",
+        ratio,
+        advice:
+          "Pengeluaran berada di rentang 50%-85% pemasukan. Selidiki pengeluaran operasional sekunder dan naikkan frekuensi promosi agar penjualan porsi harian meroket!",
+      };
+    }
+    return {
+      status: "Sangat Sehat",
+      ratio,
+      advice:
+        "Mantap jiwa! Biaya pengeluaran terkendali di bawah 50% dari uang masuk. Pertahankan kontrol stok ini, kumpulkan keuntungan sebagai tabungan ekspansi toko!",
+    };
+  })();
+  const statusTone = overheadAudit.status.includes("Rawan")
+    ? "text-expense"
+    : overheadAudit.status.includes("Awasi")
+      ? "text-ink"
+      : "text-income";
+
+  // History: period + filters, grouped by day (newest first)
+  const filtered = inPeriod.filter((tx) => {
+    const q = searchTerm.toLowerCase();
+    return (
+      (filterType === "all" || tx.tipe === filterType) &&
+      (filterCat === "all" || tx.kategori === filterCat) &&
+      (tx.deskripsi.toLowerCase().includes(q) || categoryLabel(tx.kategori).toLowerCase().includes(q))
+    );
+  });
+  const dayGroups = Object.entries(
+    filtered.reduce<Record<string, Transaction[]>>((acc, tx) => {
+      (acc[tx.tanggal] ||= []).push(tx);
+      return acc;
+    }, {})
+  )
+    .sort(([a], [b]) => b.localeCompare(a))
+    .map(([date, txs]) => {
+      // Day status always uses the whole day, not just the filtered rows
+      const dayTotals = computeTotals(transactions.filter((t) => t.tanggal === date));
+      return { date, txs, dayTotals };
+    });
+
+  const handleSaveTarget = (e: React.FormEvent) => {
+    e.preventDefault();
+    const num = Number(targetDigits);
+    if (!Number.isFinite(num) || num <= 0) {
+      setTargetError("Isi target dalam rupiah, lebih dari Rp 0.");
+      targetInputRef.current?.focus();
+      return;
+    }
+    setTargetLaba(num);
+    setTargetError("");
+    setEditingTarget(false);
+    setTargetSaved(true);
+    requestAnimationFrame(() => targetButtonRef.current?.focus());
+  };
+
   const handleAddManual = (e: React.FormEvent) => {
     e.preventDefault();
     const nominalNum = Number(manualNom.replace(/\D/g, ""));
     const desc = manualDesk.trim();
-
-    if (!desc || isNaN(nominalNum) || nominalNum <= 0) {
-      alert("Masukkan deskripsi valid dan nominal jualan di atas Rp 0!");
+    if (!desc) return; // the required attribute already flags an empty description
+    if (!Number.isFinite(nominalNum) || nominalNum <= 0) {
+      setManualNomError("Isi nominal dalam rupiah, lebih dari Rp 0. Contoh: 150000");
+      manualNomRef.current?.focus();
       return;
     }
-
+    setManualNomError("");
     addTransaction(desc, nominalNum, manualType, manualCat, manualDate);
     setManualDesk("");
     setManualNom("");
     setShowAddForm(false);
   };
 
-  // Compute metrics
-  const totalPemasukan = transactions
-    .filter((tx) => tx.tipe === "pemasukan")
-    .reduce((sum, tx) => sum + tx.nominal, 0);
+  // Deletes a record and offers a short undo window
+  const handleDelete = (id: string) => {
+    const removed = deleteTransaction(id);
+    setDeleteIdConfirm(null);
+    if (!removed) return;
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    setUndoItem(removed);
+    undoTimerRef.current = setTimeout(() => setUndoItem(null), UNDO_WINDOW_MS);
+  };
 
-  const totalPengeluaran = transactions
-    .filter((tx) => tx.tipe === "pengeluaran")
-    .reduce((sum, tx) => sum + tx.nominal, 0);
+  const handleUndoDelete = () => {
+    if (!undoItem) return;
+    restoreTransaction(undoItem.tx, undoItem.index);
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    setUndoItem(null);
+  };
 
-  const labaBersihReal = totalPemasukan - totalPengeluaran;
-  const progressPercent = Math.min(100, Math.round((Math.max(0, labaBersihReal) / (targetLaba || 1)) * 100));
-
-  // Compute category-wise totals for visual diagram bars
-  const catPenjualan = transactions.filter(t => t.tipe === "pemasukan" && t.kategori === "penjualan").reduce((sum, t) => sum + t.nominal, 0);
-  const catBahanBaku = transactions.filter(t => t.tipe === "pengeluaran" && t.kategori === "bahan_baku").reduce((sum, t) => sum + t.nominal, 0);
-  const catOperasional = transactions.filter(t => t.tipe === "pengeluaran" && t.kategori === "operasional").reduce((sum, t) => sum + t.nominal, 0);
-  const catPrive = transactions.filter(t => t.kategori === "pribadi" || t.kategori === "prive").reduce((sum, t) => sum + t.nominal, 0);
-
-  // Maximum benchmark for beautiful relative visual scaling
-  const chartMaxBenchmark = Math.max(catPenjualan, catBahanBaku, catOperasional, catPrive, 1000);
-
-  // Change target harian
-  const handleSaveTarget = (e: React.FormEvent) => {
+  const onViewKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
     e.preventDefault();
-    const num = parseInt(targetInput.replace(/\D/g, ""), 10);
-    if (!isNaN(num) && num > 0) {
-      setTargetLaba(num);
-    }
+    const next: View = view === "ringkasan" ? "riwayat" : "ringkasan";
+    setView(next);
+    viewTabRefs.current[next]?.focus();
   };
 
-  // Currency format IDR helper
-  const formatIDR = (num: number) => {
-    return new Intl.NumberFormat("id-ID", {
-      style: "currency",
-      currency: "IDR",
-      maximumFractionDigits: 0
-    }).format(num);
-  };
+  const inputClass =
+    "h-12 w-full rounded-control border-[1.5px] border-line-strong bg-surface-raised px-3 text-base text-ink outline-none focus:border-accent-bukukas";
+  const labelClass = "mb-1 block text-sm font-semibold text-ink-muted";
 
-  // Custom date format into polite Indonesian style (e.g. "Selasa, 26 Mei 2026")
-  const formatIndoDate = (dateStr: string) => {
-    try {
-      const d = new Date(dateStr);
-      if (isNaN(d.getTime())) return dateStr;
-      const days = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
-      const months = [
-        "Januari", "Februari", "Maret", "April", "Mei", "Juni",
-        "Juli", "Agustus", "September", "Oktober", "November", "Desember"
-      ];
-      return `${days[d.getDay()]}, ${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
-    } catch {
-      return dateStr;
-    }
-  };
+  const field = (
+    <div className="flex flex-col gap-5">
+      <h1 className="sr-only">Buku Kas</h1>
+      <div role="group" aria-label="Periode" className="grid grid-cols-4 gap-1 rounded-full bg-black/15 p-1">
+        {PERIODS.map((p) => (
+          <button
+            key={p}
+            type="button"
+            aria-pressed={period === p}
+            onClick={() => setPeriod(p)}
+            className={`h-10 rounded-full px-1 text-sm font-semibold ${
+              period === p ? "bg-surface-raised text-accent-bukukas" : "text-on-accent hover:bg-white/15"
+            }`}
+          >
+            {PERIOD_LABELS[p]}
+          </button>
+        ))}
+      </div>
 
-  // Filter lists inside history logs
-  const filteredList = transactions.filter((tx) => {
-    const matchType = filterType === "all" || tx.tipe === filterType;
-    const matchCat = filterCat === "all" || tx.kategori === filterCat;
-    const matchSearch = tx.deskripsi.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                        tx.kategori.toLowerCase().includes(searchTerm.toLowerCase());
-    return matchType && matchCat && matchSearch;
-  });
+      <LembarHariIni
+        id="lembar-bukukas"
+        label={LEMBAR_LABELS[period]}
+        untung={totals.untungBersih}
+        target={target}
+        noTargetNote={period === "semua" ? "Tanpa target: mencakup semua tanggal" : "Target harian belum diatur"}
+        note={isDemoAccount(user?.email) ? "Data contoh" : undefined}
+      />
 
-  // Category labels translator
-  const translateCat = (cat: string) => {
-    const mapping: Record<string, string> = {
-      penjualan: "Penjualan Barang",
-      prive: "Ambil Pribadi (Prive)",
-      bahan_baku: "Bahan Baku Kulakan",
-      operasional: "Biaya Operasional",
-      pribadi: "Pengeluaran Pribadi",
-      kerugian: "Kerugian Barang",
-      lain_lain: "Lain-Lain Usaha"
-    };
-    return mapping[cat] || cat;
-  };
-
-  // Category color mapper
-  const getCatColor = (cat: string) => {
-    switch (cat) {
-      case "penjualan": return "bg-emerald-500/10 text-emerald-400 border-emerald-500/20";
-      case "bahan_baku": return "bg-indigo-500/10 text-indigo-400 border-indigo-500/20";
-      case "operasional": return "bg-amber-500/10 text-amber-400 border-amber-500/20";
-      case "pribadi": return "bg-rose-500/10 text-rose-400 border-rose-500/20";
-      case "kerugian": return "bg-red-500/10 text-red-400 border-red-500/20";
-      default: return "bg-slate-500/10 text-slate-400 border-slate-500/20";
-    }
-  };
-
-  // Advice Generator based on Indonesian SME metrics
-  const calculateOverheadScore = () => {
-    if (totalPemasukan === 0) return { status: "Aman", ratio: 0, advice: "Pembukuan Anda masih bersih. Laporkan jualan pertama di chat untuk melihat ulasan performa usaha!" };
-    const ratio = totalPengeluaran / totalPemasukan;
-    if (ratio > 0.85) {
-      return {
-        status: "Rawan (Bocor Kas)",
-        ratio,
-        advice: "Waspada! Pengeluaran melebihi 85% pemasukan. Kas harian warung terancam habis terkikis modal. Sebisa mungkin batasi ambil kas untuk keperluan pribadi (prive) atau alihkan belanja bahan pokok ke pasar induk yang lebih murah."
-      };
-    } else if (ratio > 0.5) {
-      return {
-        status: "Perlu Awasi Biaya",
-        ratio,
-        advice: "Pengeluaran berada di rentang 50%-85% pemasukan. Selidiki pengeluaran operasional sekunder dan naikkan frekuensi promosi agar penjualan porsi harian meroket!"
-      };
-    }
-    return {
-      status: "Sangat Sehat",
-      ratio,
-      advice: "Mantap jiwa! Biaya pengeluaran terkendali di bawah 50% dari uang masuk. Pertahankan kontrol stok ini, kumpulkan keuntungan sebagai tabungan ekspansi toko!"
-    };
-  };
-
-  const overheadAudit = calculateOverheadScore();
-
-  // Group transactions by date for Daily History list representation
-  const getTransactionsByDate = () => {
-    const groups: Record<string, Transaction[]> = {};
-    transactions.forEach((tx) => {
-      const date = tx.tanggal;
-      if (!groups[date]) {
-        groups[date] = [];
-      }
-      groups[date].push(tx);
-    });
-
-    // Sort descending by date YYYY-MM-DD
-    return Object.keys(groups)
-      .sort((a, b) => b.localeCompare(a))
-      .map((date) => {
-        const txs = groups[date];
-        const pemasukan = txs.filter((t) => t.tipe === "pemasukan").reduce((sum, t) => sum + t.nominal, 0);
-        const pengeluaran = txs.filter((t) => t.tipe === "pengeluaran").reduce((sum, t) => sum + t.nominal, 0);
-        const untungBersih = pemasukan - pengeluaran;
-
-        return {
-          date,
-          transactions: txs,
-          pemasukan,
-          pengeluaran,
-          untungBersih,
-        };
-      });
-  };
-
-  const dailyHistoryGroups = getTransactionsByDate();
+      {/* Daily target: live formatted, with saved feedback */}
+      <div className="border-t border-white/25 pt-4">
+        {editingTarget ? (
+          <form onSubmit={handleSaveTarget} className="flex flex-col gap-2">
+            <label htmlFor="target-harian" className="text-sm font-semibold text-on-accent-muted">
+              Target untung harian (Rp)
+            </label>
+            <div className="flex gap-2">
+              <input
+                id="target-harian"
+                ref={targetInputRef}
+                type="text"
+                inputMode="numeric"
+                value={formatTypedAmount(targetDigits)}
+                onChange={(e) => {
+                  setTargetDigits(e.target.value.replace(/\D/g, ""));
+                  if (targetError) setTargetError("");
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    setEditingTarget(false);
+                    requestAnimationFrame(() => targetButtonRef.current?.focus());
+                  }
+                }}
+                aria-invalid={targetError ? true : undefined}
+                aria-describedby={targetError ? "target-harian-error" : undefined}
+                className="amount h-12 min-w-0 flex-1 rounded-control border-0 bg-surface-raised px-4 text-amount-note text-ink outline-none"
+              />
+              <button type="submit" className="h-12 rounded-control bg-surface-raised px-4 text-base font-bold text-accent-bukukas hover:bg-accent-bukukas-tint">
+                Simpan
+              </button>
+            </div>
+            {targetError && (
+              <p id="target-harian-error" className="text-sm font-semibold text-on-accent">
+                {targetError}
+              </p>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setEditingTarget(false);
+                requestAnimationFrame(() => targetButtonRef.current?.focus());
+              }}
+              className="self-start text-sm font-semibold text-on-accent underline underline-offset-4"
+            >
+              Batal
+            </button>
+          </form>
+        ) : (
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-base">
+              <span className="text-on-accent-muted">Target harian </span>
+              {targetIsSet ? <span className="font-semibold">{formatRupiah(targetLaba)}</span> : <span>belum diatur</span>}
+            </p>
+            <button
+              ref={targetButtonRef}
+              type="button"
+              onClick={() => {
+                setTargetDigits(String(targetLaba));
+                setEditingTarget(true);
+              }}
+              className="h-11 shrink-0 rounded-full border border-white/60 px-4 text-sm font-semibold hover:bg-white/15"
+            >
+              {targetIsSet ? "Ubah target" : "Atur target"}
+            </button>
+          </div>
+        )}
+        <p role="status" className="mt-2 min-h-5 text-sm font-semibold">
+          {targetSaved ? "Target tersimpan." : ""}
+        </p>
+      </div>
+    </div>
+  );
 
   return (
-    <div className="flex-1 flex flex-col h-full bg-slate-900 text-slate-100 overflow-y-auto p-4 sm:p-6 space-y-6">
-      
-      {/* PROFILE HEADER COCKPIT */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-linear-to-tr from-slate-950 via-slate-950 to-emerald-950/20 p-5 border border-slate-800 rounded-3xl">
-        <div className="space-y-1">
-          <span className="text-[10px] font-mono tracking-widest font-black text-teal-400 uppercase block">Kabin Finansial UMKM</span>
-          <h1 className="text-xl font-extrabold tracking-tight text-white flex flex-wrap items-center gap-2">
-            {user?.shopName || "Warung Mitra Digital"}
-            <span className="bg-emerald-500/10 text-emerald-400 text-[9px] px-2 py-0.5 rounded border border-emerald-900 font-bold font-mono">
-              Status: Mandiri Pelaku UMKM
-            </span>
-          </h1>
-          <p className="text-xs text-slate-400">
-            Pemilik Usaha: <strong className="text-slate-300">{user?.ownerName || "Buku Kas"}</strong> • Sektor: {user?.category || "Toko Ritel"}
-          </p>
+    <PanelLayout mode="page" field={field} fieldLabel="Lembar buku kas">
+      <div className="mx-auto max-w-3xl px-4 pb-10 pt-4 lg:px-10 lg:pt-8">
+        {/* Two views of the same period */}
+        <div role="tablist" aria-label="Tampilan buku kas" className="flex gap-6 border-b border-line">
+          {(["ringkasan", "riwayat"] as const).map((v) => (
+            <button
+              key={v}
+              ref={(el) => {
+                viewTabRefs.current[v] = el;
+              }}
+              type="button"
+              role="tab"
+              id={`view-${v}`}
+              aria-selected={view === v}
+              aria-controls={`view-panel-${v}`}
+              tabIndex={view === v ? 0 : -1}
+              onClick={() => setView(v)}
+              onKeyDown={onViewKeyDown}
+              className={`relative h-12 text-base font-bold ${view === v ? "text-accent-bukukas" : "text-ink-muted hover:text-ink"}`}
+            >
+              {v === "ringkasan" ? "Ringkasan" : "Riwayat harian"}
+              {view === v && <span aria-hidden="true" className="absolute inset-x-0 -bottom-px h-[3px] rounded-t-full bg-accent-bukukas" />}
+            </button>
+          ))}
         </div>
 
-        {/* Change Target Net Profit form inline bar */}
-        <form onSubmit={handleSaveTarget} className="bg-slate-900 border border-slate-800 p-2.5 rounded-2xl flex items-center gap-2 max-w-sm shrink-0">
-          <div className="text-left shrink-0">
-            <label className="text-[8px] uppercase tracking-wider font-extrabold text-slate-500 block leading-none">TARGET KEUNTUNGAN</label>
-            <span className="text-xs text-slate-300 font-bold">{formatIDR(targetLaba)}</span>
-          </div>
-          <div className="w-[1px] h-6 bg-slate-800"></div>
-          <input
-            type="text"
-            placeholder="Ketik target baru..."
-            value={targetInput}
-            onChange={(e) => setTargetInput(e.target.value.replace(/\D/g, ""))}
-            className="bg-slate-950 border border-slate-800 text-white rounded-xl px-2.5 py-1 text-xs focus:outline-none w-28 focus:border-emerald-500 transition-colors"
-          />
-          <button
-            type="submit"
-            className="bg-emerald-600 hover:bg-emerald-500 text-white active:scale-[0.98] font-bold text-[10px] px-3 py-1.5 rounded-lg transition-all cursor-pointer"
-          >
-            Ubah
-          </button>
-        </form>
-      </div>
-
-      {/* DUAL MODE VIEW TAB SWITCH */}
-      <div className="flex border-b border-slate-800">
-        <button
-          onClick={() => setActiveSubTab("ikhtisar")}
-          className={`px-5 py-3 text-xs font-bold transition-all relative cursor-pointer ${
-            activeSubTab === "ikhtisar" 
-              ? "text-emerald-400 font-extrabold" 
-              : "text-slate-500 hover:text-slate-300"
-          }`}
-        >
-          <div className="flex items-center space-x-2">
-            <BarChart3 className="h-4 w-4" />
-            <span>Ikhtisar Analitika Holistik</span>
-          </div>
-          {activeSubTab === "ikhtisar" && (
-            <motion.div layoutId="subTabLine" className="absolute bottom-0 inset-x-0 h-0.5 bg-emerald-500" />
-          )}
-        </button>
-
-        <button
-          onClick={() => setActiveSubTab("historis")}
-          className={`px-5 py-3 text-xs font-bold transition-all relative cursor-pointer ${
-            activeSubTab === "historis" 
-              ? "text-emerald-400 font-extrabold" 
-              : "text-slate-500 hover:text-slate-300"
-          }`}
-        >
-          <div className="flex items-center space-x-2">
-            <Clock className="h-4 w-4" />
-            <span>History Catatan Harian</span>
-          </div>
-          {activeSubTab === "historis" && (
-            <motion.div layoutId="subTabLine" className="absolute bottom-0 inset-x-0 h-0.5 bg-emerald-500" />
-          )}
-        </button>
-      </div>
-
-      {activeSubTab === "ikhtisar" ? (
-        <>
-          {/* CORE STATISTIC METRICS PANEL CARDS (BENTO STYLE) */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            
-            {/* Metric 1: Total Pemasukan */}
-            <div className="bg-slate-950 p-4.5 rounded-2xl border border-slate-800 flex items-start justify-between relative overflow-hidden">
-              <div className="space-y-1">
-                <span className="text-[10px] text-slate-450 uppercase tracking-widest block font-extrabold">Total Penjualan</span>
-                <h3 className="text-lg font-black text-emerald-400">{formatIDR(totalPemasukan)}</h3>
-                <p className="text-[10.5px] text-slate-500 font-sans">Semua pemasukan kotor terdaftar</p>
-              </div>
-              <div className="p-2.5 bg-emerald-500/10 rounded-xl text-emerald-400">
-                <TrendingUp className="h-5 w-5" />
-              </div>
-            </div>
-
-            {/* Metric 2: Total Pengeluaran */}
-            <div className="bg-slate-950 p-4.5 rounded-2xl border border-slate-800 flex items-start justify-between relative overflow-hidden">
-              <div className="space-y-1">
-                <span className="text-[10px] text-slate-450 uppercase tracking-widest block font-extrabold">Total Pengeluaran</span>
-                <h3 className="text-lg font-black text-red-400">{formatIDR(totalPengeluaran)}</h3>
-                <p className="text-[10.5px] text-slate-500 font-sans">Bahan baku kulakan & operasional</p>
-              </div>
-              <div className="p-2.5 bg-red-500/10 rounded-xl text-red-400">
-                <TrendingDown className="h-5 w-5" />
-              </div>
-            </div>
-
-            {/* Metric 3: Untung Bersih harian */}
-            <div className="bg-slate-950 p-4.5 rounded-2xl border border-slate-800 flex items-start justify-between relative overflow-hidden">
-              <div className="space-y-1">
-                <span className="text-[10px] text-slate-450 uppercase tracking-widest block font-extrabold">Keuntungan Bersih</span>
-                <h3 className={`text-lg font-black ${labaBersihReal >= 0 ? "text-teal-300" : "text-rose-400"}`}>
-                  {formatIDR(labaBersihReal)}
-                </h3>
-                <p className="text-[10.5px] text-slate-500 font-sans">Sisa pendapatan bersih bawa pulang</p>
-              </div>
-              <div className={`p-2.5 rounded-xl ${labaBersihReal >= 0 ? "bg-teal-500/10 text-teal-400" : "bg-rose-500/10 text-rose-400"}`}>
-                <Calculator className="h-5 w-5" />
-              </div>
-            </div>
-
-            {/* Metric 4: Progress Target */}
-            <div className="bg-slate-950 border border-slate-800 p-4.5 rounded-2xl relative flex flex-col justify-between">
-              <div className="flex justify-between items-center text-[10px] text-slate-450 uppercase font-black tracking-widest">
-                <span>Pencapaian Target</span>
-                <span className="text-emerald-400 font-bold">{progressPercent}%</span>
-              </div>
-              
-              <div className="space-y-2 mt-2">
-                <div className="w-full bg-slate-900 h-2.5 border border-slate-800 rounded-full overflow-hidden">
-                  <div 
-                    className="bg-linear-to-r from-emerald-500 to-teal-400 h-full transition-all duration-500"
-                    style={{ width: `${progressPercent}%` }}
-                  ></div>
+        {view === "ringkasan" ? (
+          <div id="view-panel-ringkasan" role="tabpanel" aria-labelledby="view-ringkasan" className="flex flex-col gap-10 pt-6">
+            {/* The sum, one right-aligned column */}
+            <section aria-labelledby="hitungan-title">
+              <h2 id="hitungan-title" className="text-xl font-bold">
+                Hitungan {PERIOD_LABELS[period].toLowerCase()}
+              </h2>
+              <dl className="mt-3">
+                <div className="flex items-baseline justify-between gap-4 py-2.5">
+                  <dt className="text-base">
+                    Total Penjualan
+                    {totals.modalMasuk > 0 && (
+                      <span className="block text-sm text-ink-muted">Di luar suntikan modal {formatRupiah(totals.modalMasuk)}</span>
+                    )}
+                  </dt>
+                  <dd className="text-right text-income">
+                    <Amount value={totals.pemasukan} size="row" signed />
+                  </dd>
                 </div>
-                <div className="flex items-center justify-between text-[10px] text-slate-450 font-medium font-mono">
-                  <span>Untung: {formatIDR(Math.max(0, labaBersihReal))}</span>
-                  <span>Target: {formatIDR(targetLaba)}</span>
+                <div className="flex items-baseline justify-between gap-4 border-t border-line py-2.5">
+                  <dt className="text-base">
+                    Total Pengeluaran
+                    {totals.prive > 0 && (
+                      <span className="block text-sm text-ink-muted">Di luar uang pribadi (prive) {formatRupiah(totals.prive)}</span>
+                    )}
+                  </dt>
+                  <dd className="text-right text-expense">
+                    <Amount value={-totals.pengeluaran} size="row" />
+                  </dd>
                 </div>
-              </div>
-            </div>
-
-          </div>
-
-          {/* DIAGNOSIS & SVG CUSTOM CHART BARS */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            
-            {/* Column 1: AI Advisor Diagnosis */}
-            <div className="lg:col-span-4 bg-slate-950 border border-slate-800 p-5 rounded-2xl space-y-4 flex flex-col justify-between">
-              <div className="space-y-3">
-                <div className="flex items-center space-x-2 text-xs font-bold text-amber-400 bg-amber-950/20 border border-amber-900/40 p-2 rounded-xl">
-                  <Sparkles className="h-4 w-4 animate-pulse text-amber-400 shrink-0" />
-                  <span>Saran Keuangan WargaFinance</span>
+                <div className="flex items-baseline justify-between gap-4 border-t-2 border-ink py-2.5">
+                  <dt className="text-base font-bold">Keuntungan Bersih</dt>
+                  <dd className={`text-right ${totals.untungBersih < 0 ? "text-expense" : "text-ink"}`}>
+                    <Amount value={totals.untungBersih} size="row" />
+                  </dd>
                 </div>
+              </dl>
+            </section>
 
-                <div className="space-y-1">
-                  <h4 className="text-[10px] font-mono text-slate-450 uppercase tracking-wider">Rasio Pengeluaran Modal</h4>
-                  <div className="flex items-center gap-1.5 mt-1">
-                    <span className={`h-2 w-2 rounded-full ${overheadAudit.status.includes("Rawan") ? "bg-red-500 animate-ping" : overheadAudit.status.includes("Awasi") ? "bg-amber-500" : "bg-emerald-500"}`}></span>
-                    <span className="text-xs font-extrabold text-white">Kelayakan: {overheadAudit.status}</span>
-                  </div>
-                </div>
-
-                <p className="text-xs text-slate-350 leading-relaxed font-sans">
-                  &quot;{overheadAudit.advice}&quot;
-                </p>
-              </div>
-
-              <div className="pt-3 border-t border-slate-900 text-center">
-                <div className="text-[9px] text-slate-500 flex items-center justify-center gap-1 font-mono">
-                  <Info className="h-3.5 w-3.5" />
-                  <span>Kalkulasi pembobotan dinamis pengeluaran harian</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Column 2: Pure Visual SVG Bar charts representation of Categories */}
-            <div className="lg:col-span-8 bg-slate-950 border border-slate-800 p-5 rounded-2xl space-y-4">
-              <div className="flex justify-between items-center pb-2.5 border-b border-slate-900">
-                <div>
-                  <h4 className="text-xs font-extrabold text-white">Proporsional Struktur Kasir</h4>
-                  <p className="text-[10px] text-slate-500">Visual perbandingan nominal kategori operasional</p>
-                </div>
-                <span className="bg-slate-900 text-[10px] font-mono border border-slate-800 px-2.5 py-1 rounded text-slate-400 font-bold uppercase">
-                  Kumulatif Jurnal
-                </span>
-              </div>
-
-              {/* Pure SVG responsive bar representation */}
-              <div className="h-44 flex items-end justify-around pt-6 pb-2 px-4 bg-slate-900/30 border border-slate-800 rounded-xl relative">
-                
-                {/* Horizontal Grid guidelines */}
-                <div className="absolute inset-x-0 top-1/4 border-t border-slate-800/40 pointer-events-none"></div>
-                <div className="absolute inset-x-0 top-2/4 border-t border-slate-800/40 pointer-events-none"></div>
-                <div className="absolute inset-x-0 top-3/4 border-t border-slate-800/40 pointer-events-none"></div>
-
-                {transactions.length === 0 ? (
-                  <div className="absolute inset-0 flex items-center justify-center text-xs text-slate-500 italic pb-5">
-                    Data transaksi masih kosong. Laporan belum terbentuk.
-                  </div>
-                ) : (
-                  <>
-                    {/* Bar 1: Penjualan */}
-                    <div className="flex flex-col items-center gap-1 group relative z-10 w-20">
-                      <div className="text-[9px] font-mono text-emerald-400 font-bold mb-0.5 whitespace-nowrap">
-                        {formatIDR(catPenjualan)}
+            <section aria-labelledby="kategori-title">
+              <h2 id="kategori-title" className="text-xl font-bold">
+                Uang per kategori
+              </h2>
+              {inPeriod.length === 0 ? (
+                <p className="mt-3 text-base text-ink-muted">Data transaksi masih kosong. Laporan belum terbentuk.</p>
+              ) : (
+                <ul className="mt-3 flex flex-col gap-4">
+                  {categories.map((c) => (
+                    <li key={c.label}>
+                      <div className="flex items-baseline justify-between gap-3">
+                        <span className="text-base">{c.label}</span>
+                        <Amount value={c.value} size="note" className={c.value === 0 ? "text-ink-muted" : ""} />
                       </div>
-                      <div className="w-8 h-24 bg-slate-950/60 border border-slate-800/60 rounded-lg relative overflow-hidden flex flex-col justify-end font-sans">
-                        <div 
-                          className="w-full bg-emerald-500 hover:bg-emerald-400 transition-all shadow-[0_0_12px_rgba(16,185,129,0.3)] rounded-b-md"
-                          style={{ 
-                            height: `${Math.max(4, (catPenjualan / chartMaxBenchmark) * 100)}%` 
-                          }}
-                        ></div>
+                      <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-surface-sunk">
+                        <div
+                          className={`h-full rounded-full motion-safe:transition-[width] motion-safe:duration-300 ${
+                            c.tone === "income" ? "bg-income" : c.tone === "expense" ? "bg-expense" : "bg-ink-muted"
+                          }`}
+                          style={{ width: `${(c.value / categoryMax) * 100}%` }}
+                        />
                       </div>
-                      <span className="text-[9px] text-slate-400 font-bold uppercase font-mono tracking-wider mt-1 truncate max-w-full">Penjualan</span>
-                    </div>
-
-                    {/* Bar 2: Bahan Baku */}
-                    <div className="flex flex-col items-center gap-1 group relative z-10 w-20">
-                      <div className="text-[9px] font-mono text-indigo-400 font-bold mb-0.5 whitespace-nowrap">
-                        {formatIDR(catBahanBaku)}
-                      </div>
-                      <div className="w-8 h-24 bg-slate-950/60 border border-slate-800/60 rounded-lg relative overflow-hidden flex flex-col justify-end font-sans font-sans">
-                        <div 
-                          className="w-full bg-indigo-500 hover:bg-indigo-400 transition-all shadow-[0_0_12px_rgba(99,102,241,0.3)] rounded-b-md"
-                          style={{ 
-                            height: `${Math.max(4, (catBahanBaku / chartMaxBenchmark) * 100)}%` 
-                          }}
-                        ></div>
-                      </div>
-                      <span className="text-[9px] text-slate-400 font-bold uppercase font-mono tracking-wider mt-1 truncate max-w-full">Bahan Baku</span>
-                    </div>
-
-                    {/* Bar 3: Operasional */}
-                    <div className="flex flex-col items-center gap-1 group relative z-10 w-20">
-                      <div className="text-[9px] font-mono text-amber-400 font-bold mb-0.5 whitespace-nowrap">
-                        {formatIDR(catOperasional)}
-                      </div>
-                      <div className="w-8 h-24 bg-slate-950/60 border border-slate-800/60 rounded-lg relative overflow-hidden flex flex-col justify-end font-sans">
-                        <div 
-                          className="w-full bg-amber-500 hover:bg-amber-400 transition-all shadow-[0_0_12px_rgba(245,158,11,0.3)] rounded-b-md"
-                          style={{ 
-                            height: `${Math.max(4, (catOperasional / chartMaxBenchmark) * 100)}%` 
-                          }}
-                        ></div>
-                      </div>
-                      <span className="text-[9px] text-slate-400 font-bold uppercase font-mono tracking-wider mt-1 truncate max-w-full">Operas.</span>
-                    </div>
-
-                    {/* Bar 4: Prive / Pribadi */}
-                    <div className="flex flex-col items-center gap-1 group relative z-10 w-20">
-                      <div className="text-[9px] font-mono text-rose-400 font-bold mb-0.5 whitespace-nowrap">
-                        {formatIDR(catPrive)}
-                      </div>
-                      <div className="w-8 h-24 bg-slate-950/60 border border-slate-800/60 rounded-lg relative overflow-hidden flex flex-col justify-end font-sans">
-                        <div 
-                          className="w-full bg-rose-500 hover:bg-rose-450 transition-all shadow-[0_0_12px_rgba(244,63,94,0.3)] rounded-b-md"
-                          style={{ 
-                            height: `${Math.max(4, (catPrive / chartMaxBenchmark) * 100)}%` 
-                          }}
-                        ></div>
-                      </div>
-                      <span className="text-[9px] text-slate-400 font-bold uppercase font-mono tracking-wider mt-1 truncate max-w-full">Prive</span>
-                    </div>
-                  </>
-                )}
-              </div>
-            </div>
-
-          </div>
-
-          {/* LOWER PANEL: TRANSACTION LEDGER WITH MANUAL INPUTS */}
-          <div className="bg-slate-950 border border-slate-800 p-5 rounded-3xl space-y-5">
-            
-            {/* Action headers bar */}
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-slate-900">
-              <div>
-                <h3 className="text-sm font-extrabold text-white">Jurnal Kasir Manual</h3>
-                <p className="text-[11px] text-slate-500">Koreksi daftar transaksi pembukuan langsung atau input mandiri</p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  onClick={() => setShowAddForm(!showAddForm)}
-                  className="bg-teal-600 hover:bg-teal-550 active:scale-[0.98] text-white text-xs font-bold px-4 py-2 rounded-xl transition-all flex items-center gap-1 cursor-pointer"
-                >
-                  <Plus className="h-4 w-4" />
-                  <span>{showAddForm ? "Sembunyikan Form" : "Tambah Transaksi Manual"}</span>
-                </button>
-              </div>
-            </div>
-
-            {/* INPUT FORM MANUAL ACCORDION SECTION */}
-            <AnimatePresence>
-              {showAddForm && (
-                <motion.form 
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  exit={{ opacity: 0, height: 0 }}
-                  onSubmit={handleAddManual}
-                  className="bg-slate-900/60 p-4 rounded-2xl border border-slate-800 grid grid-cols-1 md:grid-cols-12 gap-4 overflow-hidden"
-                >
-                  <div className="md:col-span-3 space-y-1">
-                    <label className="text-[10px] font-bold text-slate-400 uppercase">Deskripsi Transaksi</label>
-                    <input
-                      type="text"
-                      placeholder="Contoh: Jual ayam penyet 10 porsi..."
-                      value={manualDesk}
-                      onChange={(e) => setManualDesk(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-800 text-xs text-white rounded-xl px-3 py-2.5 focus:outline-none focus:border-emerald-500 transition-colors"
-                      required
-                    />
-                  </div>
-
-                  <div className="md:col-span-2 space-y-1">
-                    <label className="text-[10px] font-bold text-slate-400 uppercase">Nominal</label>
-                    <input
-                      type="text"
-                      placeholder="Contoh: 150000"
-                      value={manualNom}
-                      onChange={(e) => setManualNom(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-800 text-xs text-white rounded-xl px-3 py-2.5 focus:outline-none focus:border-emerald-500 transition-colors"
-                      required
-                    />
-                  </div>
-
-                  <div className="md:col-span-2 space-y-1">
-                    <label className="text-[10px] font-bold text-slate-400 uppercase">Hari/Tanggal</label>
-                    <input
-                      type="date"
-                      value={manualDate}
-                      onChange={(e) => setManualDate(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-800 text-xs text-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500"
-                      required
-                    />
-                  </div>
-
-                  <div className="md:col-span-2 space-y-1">
-                    <label className="text-[10px] font-bold text-slate-400 uppercase">Tipe</label>
-                    <select
-                      value={manualType}
-                      onChange={(e) => {
-                        const newT = e.target.value as "pemasukan" | "pengeluaran";
-                        setManualType(newT);
-                        setManualCat(newT === "pemasukan" ? "penjualan" : "bahan_baku");
-                      }}
-                      className="w-full bg-slate-950 border border-slate-800 text-xs text-slate-300 rounded-xl px-3 py-2.5 cursor-pointer"
-                    >
-                      <option value="pemasukan">Pemasukan (Uang Masuk)</option>
-                      <option value="pengeluaran">Pengeluaran (Uang Keluar)</option>
-                    </select>
-                  </div>
-
-                  <div className="md:col-span-2 space-y-1">
-                    <label className="text-[10px] font-bold text-slate-400 uppercase">Kategori</label>
-                    <select
-                      value={manualCat}
-                      onChange={(e) => setManualCat(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-800 text-xs text-slate-300 rounded-xl px-3 py-2.5 cursor-pointer"
-                    >
-                      {manualType === "pemasukan" ? (
-                        <>
-                          <option value="penjualan">Penjualan Barang / Jasa</option>
-                          <option value="prive">Suntikan Dana Modal</option>
-                          <option value="lain_lain">Lain-Lain Pendapatan</option>
-                        </>
-                      ) : (
-                        <>
-                          <option value="bahan_baku">Bahan Baku (Kulakan)</option>
-                          <option value="operasional">Operasional (Gas/Token/Sewa)</option>
-                          <option value="pribadi">Pengeluaran Pribadi (Prive)</option>
-                          <option value="kerugian">Kerugian Barang Rusak</option>
-                          <option value="lain_lain">Lain-Lain Sektor</option>
-                        </>
-                      )}
-                    </select>
-                  </div>
-
-                  <div className="md:col-span-1 flex items-end">
-                    <button
-                      type="submit"
-                      className="w-full bg-emerald-600 hover:bg-emerald-500 text-white active:scale-[0.97] font-bold text-xs py-2.5 rounded-xl transition-all h-max cursor-pointer"
-                    >
-                      Simpan
-                    </button>
-                  </div>
-                </motion.form>
+                    </li>
+                  ))}
+                </ul>
               )}
-            </AnimatePresence>
+            </section>
 
-            {/* LEDGER FILTER DRUM CONTROLS */}
-            <div className="flex flex-wrap items-center gap-3 bg-slate-900/40 p-3 rounded-2xl border border-slate-800">
-              <div className="flex items-center space-x-2 text-slate-500 shrink-0">
-                <Filter className="h-4 w-4" />
-                <span className="text-[10px] uppercase font-bold tracking-wider font-mono">Saring Jurnal:</span>
-              </div>
-
-              {/* Type Filter */}
-              <select
-                value={filterType}
-                onChange={(e) => setFilterType(e.target.value as any)}
-                className="bg-slate-950 border border-slate-800 text-xs text-slate-300 rounded-xl px-3 py-1.5 focus:outline-none cursor-pointer"
+            <section aria-labelledby="saran-title" className="rounded-sheet bg-surface-raised p-5">
+              <h2 id="saran-title" className="text-xl font-bold">
+                Saran Keuangan WargaFinance
+              </h2>
+              <p className="mt-2 text-base">
+                Kelayakan: <strong className={`font-bold ${statusTone}`}>{overheadAudit.status}</strong>
+                {totals.pemasukan > 0 && (
+                  <span className="text-ink-muted"> · pengeluaran {Math.round(overheadAudit.ratio * 100)}% dari pemasukan</span>
+                )}
+              </p>
+              <p className="mt-2 max-w-[65ch] text-base leading-relaxed text-ink">{overheadAudit.advice}</p>
+            </section>
+          </div>
+        ) : (
+          <div id="view-panel-riwayat" role="tabpanel" aria-labelledby="view-riwayat" className="flex flex-col gap-6 pt-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-xl font-bold">Riwayat {PERIOD_LABELS[period].toLowerCase()}</h2>
+              <button
+                type="button"
+                onClick={() => setShowAddForm(!showAddForm)}
+                aria-expanded={showAddForm}
+                aria-controls="manual-form"
+                className="flex h-11 items-center gap-2 rounded-control bg-accent-bukukas px-4 text-base font-semibold text-on-accent hover:bg-accent-bukukas-deep"
               >
-                <option value="all">Semua Alur Kas</option>
-                <option value="pemasukan">Tampilkan Pemasukan</option>
-                <option value="pengeluaran">Tampilkan Pengeluaran</option>
-              </select>
-
-              {/* Category Filter */}
-              <select
-                value={filterCat}
-                onChange={(e) => setFilterCat(e.target.value)}
-                className="bg-slate-950 border border-slate-800 text-xs text-slate-300 rounded-xl px-3 py-1.5 focus:outline-none cursor-pointer"
-              >
-                <option value="all">Semua Kategori</option>
-                <option value="penjualan">Kategori: Penjualan</option>
-                <option value="bahan_baku">Kategori: Bahan Baku</option>
-                <option value="operasional">Kategori: Operasional</option>
-                <option value="pribadi">Kategori: Pribadi (Prive)</option>
-                <option value="kerugian">Kategori: Kerugian</option>
-                <option value="lain_lain">Kategori: Lain-Lain</option>
-              </select>
-
-              {/* Search input field text */}
-              <div className="flex-1 min-w-[200px] relative">
-                <input
-                  type="text"
-                  placeholder="Cari deskripsi (contoh: 'minyak', 'penjualan')..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-600 rounded-xl pl-8.5 pr-3 py-1.5 focus:outline-none focus:border-emerald-500 transition-colors"
-                />
-                <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-600" />
-              </div>
+                <Plus aria-hidden="true" className="h-5 w-5" />
+                {showAddForm ? "Sembunyikan Form" : "Tambah Transaksi Manual"}
+              </button>
             </div>
 
-            {/* ACTUAL FILTERED METRICS DATA LIST */}
-            <div className="overflow-x-auto border border-slate-800 rounded-2xl max-h-[380px] overflow-y-auto scrollbar-thin scrollbar-thumb-slate-800 scrollbar-track-transparent">
-              <table className="w-full text-left text-xs border-collapse font-sans relative">
-                <thead className="sticky top-0 z-10 bg-slate-900 border-b border-slate-800 text-slate-450 uppercase tracking-wider font-mono font-black text-[9px] h-11 shadow-[0_1px_3px_rgba(0,0,0,0.4)]">
-                  <tr>
-                    <th className="px-4">Tanggal Rekor</th>
-                    <th className="px-4">Uraian / Deskripsi</th>
-                    <th className="px-4">Kategori Akun</th>
-                    <th className="px-4 text-right">Nominal Arus</th>
-                    <th className="px-4 text-center">Aksi Hapus</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800 bg-slate-950/20 text-slate-300">
-                  {filteredList.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="px-4 py-8 text-center text-slate-500 italic">
-                        Tidak ada rekam kasir yang sesuai dengan parameter saringan.
-                      </td>
-                    </tr>
-                  ) : (
-                    filteredList.map((tx) => (
-                      <tr key={tx.id} className="hover:bg-slate-900/40 transition-colors h-11">
-                        <td className="px-4 font-mono text-[10px] text-slate-450 whitespace-nowrap">
-                          {formatIndoDate(tx.tanggal)}
-                        </td>
-                        <td className="px-4 font-semibold text-white">
-                          {tx.deskripsi}
-                        </td>
-                        <td className="px-4">
-                          <span className={`px-2 py-0.5 rounded border text-[10px] ${getCatColor(tx.kategori)}`}>
-                            {translateCat(tx.kategori)}
-                          </span>
-                        </td>
-                        <td className={`px-4 text-right font-bold whitespace-nowrap ${tx.tipe === "pemasukan" ? "text-emerald-450" : "text-rose-400"}`}>
-                          {tx.tipe === "pemasukan" ? "+" : "-"} {formatIDR(tx.nominal)}
-                        </td>
-                        <td className="px-4 text-center">
-                          {deleteIdConfirm === tx.id ? (
-                            <div className="flex items-center justify-center gap-1.5">
-                              <button
-                                onClick={() => {
-                                  deleteTransaction(tx.id);
-                                  setDeleteIdConfirm(null);
-                                }}
-                                className="bg-red-600 hover:bg-red-500 border border-red-500 text-white font-bold text-[10px] px-2 py-1 rounded transition-colors cursor-pointer"
-                              >
-                                Yakin?
-                              </button>
-                              <button
-                                onClick={() => setDeleteIdConfirm(null)}
-                                className="bg-slate-800 hover:bg-slate-700 text-slate-350 font-bold text-[10px] px-2 py-1 rounded transition-colors cursor-pointer"
-                              >
-                                Batal
-                              </button>
-                            </div>
-                          ) : (
-                            <button
-                              onClick={() => setDeleteIdConfirm(tx.id)}
-                              className="text-slate-500 hover:text-red-400 p-1.5 hover:bg-red-950/20 border border-transparent hover:border-red-500/10 rounded-lg transition-all cursor-pointer inline-flex items-center"
-                              title="Hapus Rekor"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    ))
+            {showAddForm && (
+              <form
+                id="manual-form"
+                onSubmit={handleAddManual}
+                className="grid grid-cols-1 gap-4 rounded-sheet bg-surface-raised p-4 sm:grid-cols-2"
+              >
+                <div className="sm:col-span-2">
+                  <label htmlFor="manual-desc" className={labelClass}>
+                    Deskripsi Transaksi
+                  </label>
+                  <input
+                    id="manual-desc"
+                    type="text"
+                    placeholder="Contoh: Jual ayam penyet 10 porsi..."
+                    value={manualDesk}
+                    onChange={(e) => setManualDesk(e.target.value)}
+                    className={inputClass}
+                    required
+                  />
+                </div>
+                <div>
+                  <label htmlFor="manual-nominal" className={labelClass}>
+                    Nominal
+                  </label>
+                  <input
+                    id="manual-nominal"
+                    ref={manualNomRef}
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="Contoh: 150000"
+                    value={manualNom}
+                    onChange={(e) => {
+                      setManualNom(e.target.value);
+                      if (manualNomError) setManualNomError("");
+                    }}
+                    aria-invalid={manualNomError ? true : undefined}
+                    aria-describedby={manualNomError ? "manual-nominal-error" : undefined}
+                    className={`${inputClass} ${manualNomError ? "border-expense" : ""}`}
+                    required
+                  />
+                  {manualNomError && (
+                    <p id="manual-nominal-error" className="mt-1 text-sm text-expense">
+                      {manualNomError}
+                    </p>
                   )}
-                </tbody>
-              </table>
-            </div>
-
-          </div>
-        </>
-      ) : (
-        /* DAILY HISTORY GROUPING VIEW MODULE (TAMBAHKAN MENU UNTUK HISTORY HARIAN) */
-        <div className="space-y-6">
-          <div className="bg-slate-950 border border-slate-800 p-5 rounded-3xl space-y-2">
-            <h3 className="text-sm font-extrabold text-white flex items-center gap-1.5">
-              <Calendar className="h-4.5 w-4.5 text-emerald-400" />
-              <span>Sirkulasi Rekap History Harian</span>
-            </h3>
-            <p className="text-xs text-slate-450 leading-relaxed max-w-2xl">
-              Urutan rekam catatan keuangan yang dikelompokkan otomatis per hari jualan demi menguji performa pembukuan, kebocoran uang modal (prive), serta surplus bersih secara bertingkat.
-            </p>
-          </div>
-
-          {dailyHistoryGroups.length === 0 ? (
-            <div className="bg-slate-950 border border-slate-800 p-10 rounded-3xl text-center text-slate-500 italic text-xs">
-              Belum ada history transaksi tercatat. Mulailah mengetikkan jualan via menu Chat asisten atau tambah manual!
-            </div>
-          ) : (
-            <div className="space-y-5">
-              {dailyHistoryGroups.map((group) => {
-                const untungFormat = formatIDR(group.untungBersih);
-                const isSurplus = group.untungBersih >= 0;
-
-                return (
-                  <motion.div 
-                    key={group.date}
-                    scroll-margin="20px"
-                    initial={{ opacity: 0, y: 15 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden shadow-lg"
+                </div>
+                <div>
+                  <label htmlFor="manual-date" className={labelClass}>
+                    Hari/Tanggal
+                  </label>
+                  <input
+                    id="manual-date"
+                    type="date"
+                    value={manualDate}
+                    max={today}
+                    onChange={(e) => setManualDate(e.target.value)}
+                    className={inputClass}
+                    required
+                  />
+                </div>
+                <div>
+                  <label htmlFor="manual-type" className={labelClass}>
+                    Tipe
+                  </label>
+                  <select
+                    id="manual-type"
+                    value={manualType}
+                    onChange={(e) => {
+                      const next = e.target.value as TxType;
+                      setManualType(next);
+                      setManualCat(next === "pemasukan" ? "penjualan" : "bahan_baku");
+                    }}
+                    className={inputClass}
                   >
-                    
-                    {/* Header bar of the specific day */}
-                    <div className="bg-slate-900/90 border-b border-slate-800/80 px-4.5 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                      <div className="space-y-1">
-                        <span className="text-[10px] font-mono text-slate-500 uppercase font-black bg-slate-950 px-2 py-0.5 rounded border border-slate-800">
-                          {group.date}
-                        </span>
-                        <h4 className="text-xs font-black text-white">{formatIndoDate(group.date)}</h4>
-                      </div>
+                    <option value="pemasukan">Pemasukan (Uang Masuk)</option>
+                    <option value="pengeluaran">Pengeluaran (Uang Keluar)</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="manual-cat" className={labelClass}>
+                    Kategori
+                  </label>
+                  <select id="manual-cat" value={manualCat} onChange={(e) => setManualCat(e.target.value)} className={inputClass}>
+                    {manualType === "pemasukan" ? (
+                      <>
+                        <option value="penjualan">Penjualan Barang / Jasa</option>
+                        <option value="modal_masuk">Suntikan Dana Modal</option>
+                        <option value="lain_lain">Lain-Lain Pendapatan</option>
+                      </>
+                    ) : (
+                      <>
+                        <option value="bahan_baku">Bahan Baku (Kulakan)</option>
+                        <option value="operasional">Operasional (Gas/Token/Sewa)</option>
+                        <option value="pribadi">Pengeluaran Pribadi (Prive)</option>
+                        <option value="kerugian">Kerugian Barang Rusak</option>
+                        <option value="lain_lain">Lain-Lain Sektor</option>
+                      </>
+                    )}
+                  </select>
+                </div>
+                <div className="flex justify-end sm:col-span-2">
+                  <button
+                    type="submit"
+                    className="h-12 rounded-control bg-accent-bukukas px-6 text-base font-semibold text-on-accent hover:bg-accent-bukukas-deep"
+                  >
+                    Simpan
+                  </button>
+                </div>
+              </form>
+            )}
 
-                      {/* Day summary row (pemasukan, pengeluaran, keuntungan) */}
-                      <div className="flex flex-wrap items-center gap-4 text-xs">
-                        <div className="text-left">
-                          <span className="text-[8px] uppercase tracking-wider font-extrabold text-slate-550 block leading-none">UANG MASUK</span>
-                          <span className="font-mono text-emerald-400 font-bold">{formatIDR(group.pemasukan)}</span>
-                        </div>
-                        <div className="w-[1.5px] h-5 bg-slate-800"></div>
-                        <div className="text-left">
-                          <span className="text-[8px] uppercase tracking-wider font-extrabold text-slate-550 block leading-none">UANG KELUAR</span>
-                          <span className="font-mono text-rose-400 font-bold">{formatIDR(group.pengeluaran)}</span>
-                        </div>
-                        <div className="w-[1.5px] h-5 bg-slate-800"></div>
-                        <div className="text-left">
-                          <span className="text-[8px] uppercase tracking-wider font-extrabold text-slate-550 block leading-none">UNTUNG BERSIH</span>
-                          <span className={`font-mono font-black ${isSurplus ? "text-teal-300" : "text-rose-400"}`}>
-                            {untungFormat}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Detailed itemized list for this specific date */}
-                    <div className="p-3.5 space-y-2 bg-slate-950/25">
-                      {group.transactions.map((tx) => (
-                        <div 
-                          key={tx.id}
-                          className="flex items-center justify-between p-3 bg-slate-900/40 hover:bg-slate-900/80 border border-slate-800 rounded-xl transition-all gap-4 text-xs"
-                        >
-                          <div className="space-y-1 flex-1 min-w-0">
-                            <span className="font-bold text-white block truncate">{tx.deskripsi}</span>
-                            <div className="flex items-center gap-2">
-                              <span className={`px-2 py-0.5 rounded border text-[9px] font-mono shrink-0 ${getCatColor(tx.kategori)}`}>
-                                {translateCat(tx.kategori)}
-                              </span>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center gap-3.5 shrink-0">
-                            <span className={`font-bold font-mono ${tx.tipe === "pemasukan" ? "text-emerald-450" : "text-rose-400"}`}>
-                              {tx.tipe === "pemasukan" ? "+" : "-"} {formatIDR(tx.nominal)}
-                            </span>
-
-                            {deleteIdConfirm === tx.id ? (
-                              <div className="flex items-center gap-1.5 font-sans">
-                                <button
-                                  onClick={() => {
-                                    deleteTransaction(tx.id);
-                                    setDeleteIdConfirm(null);
-                                  }}
-                                  className="bg-red-650 hover:bg-red-600 border border-red-500 text-white font-bold text-[10px] px-2 py-0.5 rounded transition-colors cursor-pointer"
-                                >
-                                  Yakin?
-                                </button>
-                                <button
-                                  onClick={() => setDeleteIdConfirm(null)}
-                                  className="bg-slate-800 hover:bg-slate-700 text-slate-350 font-bold text-[10px] px-2 py-0.5 rounded transition-colors cursor-pointer"
-                                  title="Batal"
-                                >
-                                  Batal
-                                </button>
-                              </div>
-                            ) : (
-                              <button
-                                onClick={() => setDeleteIdConfirm(tx.id)}
-                                className="text-slate-500 hover:text-red-400 p-1 bg-slate-950 hover:bg-red-950/20 border border-slate-800 hover:border-red-500/10 rounded-lg transition-all cursor-pointer inline-flex items-center"
-                                title="Hapus Rekor"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-
-                  </motion.div>
-                );
-              })}
+            {/* Filters */}
+            <div role="group" aria-label="Saring catatan" className="grid grid-cols-2 gap-3 sm:grid-cols-[1fr_1fr_1.4fr]">
+              <div>
+                <label htmlFor="filter-type" className={labelClass}>
+                  Jenis
+                </label>
+                <select
+                  id="filter-type"
+                  value={filterType}
+                  onChange={(e) => setFilterType(e.target.value as "all" | TxType)}
+                  className={inputClass}
+                >
+                  <option value="all">Semua Alur Kas</option>
+                  <option value="pemasukan">Tampilkan Pemasukan</option>
+                  <option value="pengeluaran">Tampilkan Pengeluaran</option>
+                </select>
+              </div>
+              <div>
+                <label htmlFor="filter-cat" className={labelClass}>
+                  Kategori
+                </label>
+                <select id="filter-cat" value={filterCat} onChange={(e) => setFilterCat(e.target.value)} className={inputClass}>
+                  <option value="all">Semua Kategori</option>
+                  <option value="penjualan">Penjualan</option>
+                  <option value="modal_masuk">Suntikan Modal</option>
+                  <option value="bahan_baku">Bahan Baku</option>
+                  <option value="operasional">Operasional</option>
+                  <option value="pribadi">Pribadi (Prive)</option>
+                  <option value="kerugian">Kerugian</option>
+                  <option value="lain_lain">Lain-Lain</option>
+                </select>
+              </div>
+              <div className="col-span-2 sm:col-span-1">
+                <label htmlFor="filter-search" className={labelClass}>
+                  Cari
+                </label>
+                <div className="relative">
+                  <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-muted" />
+                  <input
+                    id="filter-search"
+                    type="search"
+                    placeholder="Cari deskripsi (contoh: 'minyak', 'penjualan')..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className={`${inputClass} pl-10`}
+                  />
+                </div>
+              </div>
             </div>
-          )}
-        </div>
-      )}
 
-    </div>
+            {dayGroups.length === 0 ? (
+              <p className="rounded-sheet bg-surface-raised p-6 text-base text-ink-muted">
+                {transactions.length === 0
+                  ? "Belum ada transaksi. Ketik jualan atau pengeluaran pertama di tab Catat, atau tambah manual di atas."
+                  : "Tidak ada catatan yang cocok dengan periode dan saringan ini."}
+              </p>
+            ) : (
+              <div className="flex flex-col gap-8">
+                {dayGroups.map(({ date, txs, dayTotals }) => {
+                  const status = dayStatus(dayTotals.untungBersih, targetLaba);
+                  return (
+                    <section key={date} aria-labelledby={`day-${date}`}>
+                      <div className="flex items-baseline justify-between gap-3 border-b-2 border-ink pb-2">
+                        <h3 id={`day-${date}`} className="text-lg font-bold">
+                          {formatIndoDate(date)}
+                        </h3>
+                        <Amount
+                          value={dayTotals.untungBersih}
+                          size="row"
+                          className={dayTotals.untungBersih < 0 ? "text-expense" : "text-ink"}
+                        />
+                      </div>
+                      {/* Day status on its own row */}
+                      <p className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2 text-sm">
+                        <span
+                          className={`font-bold ${
+                            status.kind === "tembus" ? "text-income" : status.kind === "rugi" ? "text-expense" : "text-ink"
+                          }`}
+                        >
+                          {!targetIsSet
+                            ? "Untung bersih hari itu"
+                            : status.kind === "tembus"
+                              ? "Tembus target"
+                              : status.kind === "rugi"
+                                ? `Rugi ${formatRupiah(status.gap)}`
+                                : `Kurang ${formatRupiah(status.gap)} dari target`}
+                        </span>
+                        <span className="text-ink-muted">
+                          Uang masuk {formatRupiah(dayTotals.kasMasuk)} · Uang keluar {formatRupiah(dayTotals.kasKeluar)}
+                        </span>
+                      </p>
+                      <ul className="divide-y divide-line rounded-sheet bg-surface-raised">
+                        {txs.map((tx) =>
+                          editingId === tx.id ? (
+                            <li key={tx.id} className="p-4">
+                              <TransactionEditForm
+                                initial={{ deskripsi: tx.deskripsi, nominal: tx.nominal, tipe: tx.tipe, kategori: tx.kategori }}
+                                onCancel={() => setEditingId(null)}
+                                onSave={(draft) => {
+                                  updateTransaction(tx.id, draft);
+                                  setEditingId(null);
+                                }}
+                              />
+                            </li>
+                          ) : (
+                            <li key={tx.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 pb-1 pl-4 pr-1 pt-3">
+                              <p className="text-base leading-snug">{tx.deskripsi}</p>
+                              <Amount
+                                value={tx.tipe === "pemasukan" ? tx.nominal : -tx.nominal}
+                                size="row"
+                                signed
+                                className={`pr-3 text-right ${tx.tipe === "pemasukan" ? "text-income" : "text-expense"}`}
+                              />
+                              <p className="text-sm text-ink-muted">{categoryLabel(tx.kategori)}</p>
+                              {deleteIdConfirm === tx.id ? (
+                                <div className="flex shrink-0 items-center justify-end gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDelete(tx.id)}
+                                    className="h-11 rounded-control bg-expense px-3 text-sm font-bold text-on-accent hover:brightness-110"
+                                  >
+                                    Yakin?
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setDeleteIdConfirm(null)}
+                                    className="h-11 rounded-control px-3 text-sm font-semibold text-ink hover:bg-surface-sunk"
+                                  >
+                                    Batal
+                                  </button>
+                                </div>
+                              ) : (
+                                <div className="flex shrink-0 justify-end">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setDeleteIdConfirm(null);
+                                      setEditingId(tx.id);
+                                    }}
+                                    aria-label={`Ubah ${tx.deskripsi}`}
+                                    className="flex h-11 w-11 items-center justify-center rounded-control text-ink-muted hover:bg-surface-sunk hover:text-ink"
+                                  >
+                                    <Pencil aria-hidden="true" className="h-5 w-5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setDeleteIdConfirm(tx.id)}
+                                    aria-label={`Hapus ${tx.deskripsi}`}
+                                    className="flex h-11 w-11 items-center justify-center rounded-control text-ink-muted hover:bg-expense-tint hover:text-expense"
+                                  >
+                                    <Trash2 aria-hidden="true" className="h-5 w-5" />
+                                  </button>
+                                </div>
+                              )}
+                            </li>
+                          )
+                        )}
+                      </ul>
+                    </section>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Undo toast after a delete, above the bottom tab bar on phones */}
+      <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-20 z-50 flex justify-center px-4 lg:bottom-6">
+        {undoItem && (
+          <div className="pointer-events-auto flex items-center gap-3 rounded-control bg-ink py-1 pl-4 pr-1 text-base text-on-accent shadow-[0_8px_24px_-8px_rgb(26_34_48/0.5)]">
+            <span>Transaksi dihapus</span>
+            <button
+              type="button"
+              onClick={handleUndoDelete}
+              className="h-11 rounded-control px-3 font-bold underline underline-offset-4 hover:bg-white/10 focus-visible:outline-on-accent"
+            >
+              Urungkan
+            </button>
+          </div>
+        )}
+      </div>
+    </PanelLayout>
   );
 }

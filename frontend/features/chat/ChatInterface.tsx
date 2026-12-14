@@ -1,59 +1,62 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { 
-  Send, 
-  Sparkles, 
-  HelpCircle,
-  TrendingDown,
-  TrendingUp,
-  MessageSquare,
-  Bookmark,
-  ChevronRight,
-  ShieldCheck,
-  Building,
-  ArrowRight,
-  CheckCircle2,
-  AlertCircle
-} from "lucide-react";
-import { motion, AnimatePresence } from "motion/react";
-import { useChatStore, Transaction } from "./chatStore";
+import { ArrowUp, AlertCircle, X } from "lucide-react";
+import { useChatStore, getActiveEmail, ChatMessage, Transaction } from "./chatStore";
+import UserBubble from "./UserBubble";
+import TransactionEditForm, { TransactionDraft } from "./TransactionEditForm";
+import { fallbackLocalParser, ASK_AMOUNT_REPLY } from "@/lib/fallbackParser";
+import { categoryLabel, computeTotals, sanitizeDraft } from "@/lib/ledger";
+import { filterByPeriod, localISODate } from "@/lib/period";
+import { formatRupiah, formatTypedAmount } from "@/lib/format";
+import PanelLayout from "../workspace/PanelLayout";
+import LembarHariIni from "../workspace/LembarHariIni";
+import Amount from "../workspace/Amount";
+import { isDemoAccount } from "@/lib/userStorage";
 
-interface Message {
-  sender: "user" | "ai";
-  text: string;
-  isSystem?: boolean;
-  time: string;
-  txDetails?: {
-    deskripsi: string;
-    nominal: number;
-    tipe: "pemasukan" | "pengeluaran";
-    kategori: string;
-  };
-}
+const timeStamp = () => new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
 
-// Helper function to format inline text variables (bold, italic, code backticks)
+// Last money amount inside a template sentence ("Rp 240.000", "35k", "350rb")
+const AMOUNT_IN_TEXT = /(?:rp\s?)?\d[\d.,]*\s?(?:ribu|rb|k|juta|jt)?\b/gi;
+
+// Quick examples: a chip only fills the input, it never records anything
+const TEMPLATE_SUGGESTIONS = [
+  { label: "Penjualan", text: "Laku penjualan 12 porsi Rp 240.000" },
+  { label: "Belanja Stok", text: "Kulakan beras premium & bumbu sayur pasar mikro Rp 180.000" },
+  { label: "Operasional", text: "Biaya bayar tabung gas elpiji & token kassa Rp 50.000" },
+  { label: "Pribadi", text: "Pengeluaran pribadi ambil kas toko buat jajan anak Rp 15.000" },
+  { label: "Kerugian", text: "Rugi piring pecah & sisa masakan basi senilai 35k" },
+  { label: "Untung Tambahan", text: "Dapat untung keuntungan tambahan kemitraan warung Rp 350.500" },
+];
+
+// Inline formatting inside assistant replies: **bold**, *italic* / _italic_, `code`
 function formatInline(inlineText: string): React.ReactNode {
   if (!inlineText) return "";
-  // Splits line by bold (**...**), italics (*...* or _..._), and inline code (`...`) tokens
-  const sections = inlineText.split(/(\*\*.*?\*\*|\*.*?\*|_.*?_|`.*?`)/g);
-  
+  // Underscore italics only count at word boundaries, so names like GEMINI_API_KEY stay intact.
+  const sections = inlineText.split(
+    /(\*\*[^*\n]+?\*\*|\*(?!\s)[^*\n]+?(?<!\s)\*|(?<![A-Za-z0-9])_(?!\s)[^_\n]+?(?<!\s)_(?![A-Za-z0-9])|`[^`\n]+?`)/g
+  );
+
   return sections.map((part, pIdx) => {
+    // split() with one capture group puts the matched tokens at odd indices
+    if (pIdx % 2 === 0) return part;
     if (part.startsWith("**") && part.endsWith("**")) {
       return (
-        <strong key={pIdx} className="font-extrabold text-white">
+        <strong key={pIdx} className="font-bold">
           {part.slice(2, -2)}
         </strong>
       );
-    } else if ((part.startsWith("*") && part.endsWith("*")) || (part.startsWith("_") && part.endsWith("_"))) {
+    }
+    if ((part.startsWith("*") && part.endsWith("*")) || (part.startsWith("_") && part.endsWith("_"))) {
       return (
-        <em key={pIdx} className="italic font-semibold text-emerald-400">
+        <em key={pIdx} className="font-semibold not-italic text-accent-catat-deep">
           {part.slice(1, -1)}
         </em>
       );
-    } else if (part.startsWith("`") && part.endsWith("`")) {
+    }
+    if (part.startsWith("`") && part.endsWith("`")) {
       return (
-        <code key={pIdx} className="bg-slate-950 font-mono text-[10.5px] px-1 py-0.5 rounded text-teal-400 border border-slate-800">
+        <code key={pIdx} className="rounded bg-surface-sunk px-1 py-0.5 text-[0.95em]">
           {part.slice(1, -1)}
         </code>
       );
@@ -62,598 +65,568 @@ function formatInline(inlineText: string): React.ReactNode {
   });
 }
 
-// Custom lightweight React 19 compatible block markdown/table/list formatter
+// Lightweight block formatter for assistant replies: tables, lists, paragraphs
 function renderMarkdown(text: string): React.ReactNode {
   if (!text) return "";
   const lines = text.split("\n");
-  const processedBlocks: React.ReactNode[] = [];
-  
+  const blocks: React.ReactNode[] = [];
+  const cellsOf = (row: string) =>
+    row
+      .split("|")
+      .map((c) => c.trim())
+      .filter((c, idx, arr) => !((idx === 0 || idx === arr.length - 1) && c === ""));
+
   let i = 0;
   while (i < lines.length) {
     const line = lines[i];
-    
-    // 1. Parse tables starting with '|'
+
     if (line.trim().startsWith("|")) {
       const tableLines: string[] = [];
       while (i < lines.length && lines[i].trim().startsWith("|")) {
         tableLines.push(lines[i].trim());
         i++;
       }
-      
-      if (tableLines.length > 0) {
-        const headerRaw = tableLines[0];
-        const headers = headerRaw.split("|")
-          .map(item => item.trim())
-          .filter((item, idx, arr) => {
-            if (idx === 0 && item === "") return false;
-            if (idx === arr.length - 1 && item === "") return false;
-            return true;
-          });
-        
-        let startRowIdx = 1;
-        // Skip markdown separator lines like |---|---|
-        if (tableLines.length > 1 && tableLines[1].includes("-")) {
-          startRowIdx = 2;
-        }
-        
-        const rows: string[][] = [];
-        for (let rIdx = startRowIdx; rIdx < tableLines.length; rIdx++) {
-          const cells = tableLines[rIdx].split("|")
-            .map(item => item.trim())
-            .filter((item, idx, arr) => {
-              if (idx === 0 && item === "") return false;
-              if (idx === arr.length - 1 && item === "") return false;
-              return true;
-            });
-          
-          if (cells.length > 0) {
-            rows.push(cells);
-          }
-        }
-        
-        processedBlocks.push(
-          <div key={`table-block-${i}`} className="overflow-x-auto my-3 border border-slate-800/80 rounded-xl max-w-full shadow-inner animate-fade-in">
-            <table className="min-w-full text-[11px] border-collapse bg-slate-950/25">
-              <thead className="bg-slate-905 border-b border-slate-800/80 text-slate-350 font-bold uppercase tracking-wider font-mono text-[9px]">
-                <tr>
-                  {headers.map((h, hIdx) => (
-                    <th key={hIdx} className="px-3 py-2 text-left font-extrabold text-slate-100">
-                      {formatInline(h)}
-                    </th>
+      const headers = cellsOf(tableLines[0]);
+      const startRow = tableLines.length > 1 && tableLines[1].includes("-") ? 2 : 1;
+      const rows = tableLines.slice(startRow).map(cellsOf).filter((r) => r.length > 0);
+      blocks.push(
+        <div key={`table-${i}`} className="my-2 max-w-full overflow-x-auto">
+          <table className="min-w-full border-collapse text-sm">
+            <thead className="border-b border-line-strong">
+              <tr>
+                {headers.map((h, hIdx) => (
+                  <th key={hIdx} scope="col" className="px-2 py-1.5 text-left font-bold">
+                    {formatInline(h)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {rows.map((r, rIdx) => (
+                <tr key={rIdx}>
+                  {r.map((cell, cIdx) => (
+                    <td key={cIdx} className="px-2 py-1.5">
+                      {formatInline(cell)}
+                    </td>
                   ))}
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800/60 text-slate-300">
-                {rows.map((r, rIdx) => (
-                  <tr key={rIdx} className="hover:bg-slate-900/40 odd:bg-slate-950/15 transition-colors">
-                    {r.map((cell, cIdx) => (
-                      <td key={cIdx} className="px-3 py-2 font-medium">
-                        {formatInline(cell)}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        );
-      }
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
       continue;
     }
-    
-    // 2. Parse bullet list items starting with '-' or '*'
+
     if (line.trim().startsWith("- ") || line.trim().startsWith("* ")) {
-      const listItems: string[] = [];
+      const items: string[] = [];
       while (i < lines.length && (lines[i].trim().startsWith("- ") || lines[i].trim().startsWith("* "))) {
-        listItems.push(lines[i].trim().slice(2));
+        items.push(lines[i].trim().slice(2));
         i++;
       }
-      
-      processedBlocks.push(
-        <ul key={`list-block-${i}`} className="list-disc pl-5 my-2.5 space-y-1 text-xs">
-          {listItems.map((item, itemIdx) => (
-            <li key={itemIdx} className="text-slate-200 leading-relaxed">
-              {formatInline(item)}
-            </li>
+      blocks.push(
+        <ul key={`ul-${i}`} className="my-1.5 list-disc space-y-1 pl-5">
+          {items.map((item, idx) => (
+            <li key={idx}>{formatInline(item)}</li>
           ))}
         </ul>
       );
       continue;
     }
 
-    // 3. Parse ordered list items with numeric prefix e.g. "1. "
-    const orderedMatch = line.trim().match(/^(\d+)\.\s(.*)/);
-    if (orderedMatch) {
-      const listItems: string[] = [];
+    if (/^\d+\.\s/.test(line.trim())) {
+      const items: string[] = [];
       while (i < lines.length) {
-        const nextMatch = lines[i].trim().match(/^(\d+)\.\s(.*)/);
-        if (!nextMatch) break;
-        listItems.push(nextMatch[2]);
+        const m = lines[i].trim().match(/^(\d+)\.\s(.*)/);
+        if (!m) break;
+        items.push(m[2]);
         i++;
       }
-
-      processedBlocks.push(
-        <ol key={`olist-block-${i}`} className="list-decimal pl-5 my-2.5 space-y-1 text-xs">
-          {listItems.map((item, itemIdx) => (
-            <li key={itemIdx} className="text-slate-200 leading-relaxed">
-              {formatInline(item)}
-            </li>
+      blocks.push(
+        <ol key={`ol-${i}`} className="my-1.5 list-decimal space-y-1 pl-5">
+          {items.map((item, idx) => (
+            <li key={idx}>{formatInline(item)}</li>
           ))}
         </ol>
       );
       continue;
     }
-    
-    // 4. Fallback: Parse normal paragraph line
+
     if (line.trim() !== "") {
-      processedBlocks.push(
-        <p key={`p-block-${i}`} className="text-xs text-slate-100 leading-relaxed my-1">
+      blocks.push(
+        <p key={`p-${i}`} className="my-1">
           {formatInline(line)}
         </p>
       );
     } else {
-      processedBlocks.push(<div key={`spacer-${i}`} className="h-2" />);
+      blocks.push(<div key={`sp-${i}`} className="h-1.5" />);
     }
-    
     i++;
   }
-  
-  return processedBlocks;
+  return blocks;
 }
 
 export default function ChatInterface() {
-  const { user, addTransaction, targetLaba, transactions } = useChatStore();
-  const [messages, setMessages] = useState<Message[]>([]);
+  const {
+    user,
+    transactions,
+    targetLaba,
+    targetIsSet,
+    chatMessages: messages,
+    chatPending: isTyping,
+    addTransaction,
+    deleteTransaction,
+    restoreTransaction,
+    updateTransaction,
+    appendChatMessage,
+    updateChatMessage,
+    setChatPending,
+    setTargetLaba,
+  } = useChatStore();
   const [userInput, setUserInput] = useState("");
-  const [isTyping, setIsTyping] = useState(false);
   const [errorBanner, setErrorBanner] = useState("");
+  const [greetingTime] = useState(timeStamp);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const scrollAreaRef = useRef<HTMLDivElement | null>(null);
 
-  // Interactive guidance states
-  const [showGuide, setShowGuide] = useState(() => {
-    if (typeof window !== "undefined") {
-      const saved = localStorage.getItem("wargafinance_show_guide_v1");
-      return saved === null ? true : saved === "true";
-    }
-    return true;
-  });
-  const [guideStep, setGuideStep] = useState(0);
+  // Today's figures for the Lembar Hari Ini
+  const today = localISODate();
+  const todayTotals = computeTotals(filterByPeriod(transactions, "hari", today));
 
-  const chatEndRef = useRef<HTMLDivElement | null>(null);
+  // Welcome greeting is shown on every visit and never stored in the history
+  const greeting: ChatMessage | null = user
+    ? {
+        id: "greeting",
+        sender: "ai",
+        text: `Halo pak/bu **${user.ownerName}**! Selamat datang kembali di workspace digital **${user.shopName}**.\n\nSilakan ketikkan pemasukan jualan atau pengeluaran operasional Anda di bawah ini menggunakan kalimat santai biasa. Saya akan membukukannya gratis secara otomatis!`,
+        time: greetingTime,
+      }
+    : null;
+  const visibleMessages = greeting ? [greeting, ...messages] : messages;
 
-  // Suggested fast shortcuts for Indonesian SMEs covering each analytic data category
-  const TEMPLATE_SUGGESTIONS = [
-    { label: "🛍️ Penjualan: Laku 12 porsi Rp 240.000", text: "Laku penjualan 12 porsi Rp 240.000" },
-    { label: "📈 Untung Tambahan: Kemitraan cair 350rb", text: "Dapat untung keuntungan tambahan kemitraan warung Rp 350.500" },
-    { label: "🍳 Belanja Stok: Beli beras & sayur 180rb", text: "Kulakan beras premium & bumbu sayur pasar mikro Rp 180.000" },
-    { label: "⚡ Operasional: Bayar gas melon & listrik 50rb", text: "Biaya bayar tabung gas elpiji & token kassa Rp 50.000" },
-    { label: "⚠️ Kerugian: Piring pecah & makanan basi 35k", text: "Rugi piring pecah & sisa masakan basi senilai 35k" },
-    { label: "💸 Pribadi: Ambil kas jajan mainan anak 15rb", text: "Pengeluaran pribadi ambil kas toko buat jajan anak Rp 15.000" }
-  ];
-
-  const toggleGuide = () => {
-    const nextState = !showGuide;
-    setShowGuide(nextState);
-    if (typeof window !== "undefined") {
-      localStorage.setItem("wargafinance_show_guide_v1", String(nextState));
-    }
-  };
-
-  const nextGuide = () => {
-    setGuideStep((prev) => (prev + 1) % 5);
-  };
-
-  const prevGuide = () => {
-    setGuideStep((prev) => (prev - 1 + 5) % 5);
-  };
-
-  // Set initial welcome greeting once state is hydrated
+  // Keep the newest message (and its Ubah/Batalkan actions) in view
   useEffect(() => {
-    if (user && messages.length === 0) {
-      const now = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
-      setMessages([
-        {
-          sender: "ai",
-          text: `Halo pak/bu **${user.ownerName}**! Selamat datang kembali di workspace digital **${user.shopName}**.\n\nSilakan ketikkan pemasukan jualan atau pengeluaran operasional Anda di bawah ini menggunakan kalimat santai biasa. Saya akan membukukannya gratis secara otomatis!`,
-          time: now
-        }
-      ]);
-    }
-  }, [user, messages]);
+    const frame = requestAnimationFrame(() => {
+      const el = scrollAreaRef.current;
+      if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [messages, isTyping, targetIsSet]);
 
-  // Handle auto-scroll to bottom of chat
-  useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, isTyping]);
+  // Records a parsed reply, or asks for the amount when none was found.
+  // Drops the reply if the account changed while the request was in flight.
+  const recordReply = (
+    ownerEmail: string,
+    parsed: { deskripsi?: unknown; nominal?: unknown; tipe?: unknown; kategori?: unknown; tanggal?: unknown; reply?: unknown }
+  ) => {
+    if (getActiveEmail() !== ownerEmail) return;
+    const draft = sanitizeDraft(parsed);
+    const reply = typeof parsed.reply === "string" && parsed.reply.trim() ? parsed.reply : "";
+    if (draft.nominal > 0) {
+      const tanggal =
+        typeof parsed.tanggal === "string" && /^\d{4}-\d{2}-\d{2}$/.test(parsed.tanggal) ? parsed.tanggal : undefined;
+      const tx = addTransaction(draft.deskripsi, draft.nominal, draft.tipe, draft.kategori, tanggal);
+      appendChatMessage({ sender: "ai", text: reply || "Transaksi berhasil dicatat.", time: timeStamp(), tx, txStatus: "recorded" });
+    } else {
+      appendChatMessage({ sender: "ai", text: ASK_AMOUNT_REPLY, time: timeStamp() });
+    }
+  };
 
   const handleSubmit = async (textToSend: string) => {
     const textClean = textToSend.trim();
-    if (!textClean) return;
+    const ownerEmail = getActiveEmail();
+    if (!textClean || isTyping || !ownerEmail) return;
 
     setErrorBanner("");
-    const nowStamp = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
-
-    // Appends user's input
-    setMessages((prev) => [...prev, { sender: "user", text: textClean, time: nowStamp }]);
+    appendChatMessage({ sender: "user", text: textClean, time: timeStamp() });
     setUserInput("");
-    setIsTyping(true);
+    setChatPending(true);
 
     try {
       const resp = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: textClean, history: [] })
+        body: JSON.stringify({ message: textClean, history: [], localDate: localISODate() }),
       });
-
-      if (!resp.ok) {
-        throw new Error("Gagal memperoleh respons dari server asisten.");
-      }
-
-      const data = await resp.json();
-
-      const aiStamp = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
-
-      if (data.nominal && data.nominal > 0) {
-        // Commits to the global bookkeeping store in background
-        const commitTx = addTransaction(data.deskripsi, data.nominal, data.tipe, data.kategori, data.tanggal);
-        
-        setMessages((prev) => [
-          ...prev, 
-          { 
-            sender: "ai", 
-            text: data.reply, 
-            time: aiStamp,
-            txDetails: {
-              deskripsi: data.deskripsi,
-              nominal: data.nominal,
-              tipe: data.tipe,
-              kategori: data.kategori
-            }
-          }
-        ]);
-      } else {
-        // Responses normally without transactions
-        setMessages((prev) => [
-          ...prev, 
-          { 
-            sender: "ai", 
-            text: data.reply || "Saya paham maksud Anda, namun deskripsi nominal kas tidak terdeteksi lengkap. Tolong sebutkan harga rupiahnya!", 
-            time: aiStamp 
-          }
-        ]);
-      }
-
-    } catch (err: any) {
-      console.error(err);
+      if (!resp.ok) throw new Error("Gagal memperoleh respons dari server asisten.");
+      recordReply(ownerEmail, await resp.json());
+    } catch (err) {
+      // Handled: falls back to the same local parser the server uses
+      console.warn("Chat API unreachable, using offline parser:", err);
       setErrorBanner("Sambungan asisten AI terputus. Menggunakan pemilahan offline otomatis.");
-      
-      // Offline fallback processing
-      const offlineParsed = simulateOfflineParser(textClean);
-      const commitTx = addTransaction(offlineParsed.deskripsi, offlineParsed.nominal, offlineParsed.tipe, offlineParsed.kategori, offlineParsed.tanggal);
-      
-      const aiStamp = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
-      setMessages((prev) => [
-        ...prev, 
-        { 
-          sender: "ai", 
-          text: offlineParsed.reply, 
-          time: aiStamp,
-          txDetails: offlineParsed
-        }
-      ]);
+      recordReply(ownerEmail, fallbackLocalParser(textClean));
     } finally {
-      setIsTyping(false);
+      setChatPending(false);
+      requestAnimationFrame(() => inputRef.current?.focus());
     }
   };
 
-  // Simplistic offline parser backup to avoid crashes
-  const simulateOfflineParser = (text: string) => {
-    const rawNum = text.replace(/[\.,]/g, "").match(/\d+/g);
-    let num = 0;
-    if (rawNum && rawNum.length > 0) {
-      num = parseInt(rawNum[0]);
-      if (text.toLowerCase().includes("ribu") || text.toLowerCase().includes("rb")) {
-        num = num * 1000;
-      } else if (text.toLowerCase().includes("juta") || text.toLowerCase().includes("jt")) {
-        num = num * 1000000;
+  // Template chips only prefill the input and select the amount, never submit
+  const applyTemplate = (text: string) => {
+    setUserInput(text);
+    requestAnimationFrame(() => {
+      const el = inputRef.current;
+      if (!el) return;
+      el.focus();
+      const matches = [...text.matchAll(AMOUNT_IN_TEXT)].filter((m) => /\d/.test(m[0]));
+      const last = matches[matches.length - 1];
+      if (last && last.index !== undefined) {
+        const value = last[0].trimEnd();
+        el.setSelectionRange(last.index, last.index + value.length);
+      } else {
+        el.setSelectionRange(text.length, text.length);
       }
-    }
-    
-    const tipe: "pemasukan" | "pengeluaran" = 
-      text.toLowerCase().includes("beli") || 
-      text.toLowerCase().includes("belanja") || 
-      text.toLowerCase().includes("bayar") || 
-      text.toLowerCase().includes("pengeluaran")
-        ? "pengeluaran" 
-        : "pemasukan";
-
-    let tanggal = new Date().toISOString().split("T")[0];
-    const normalized = text.toLowerCase();
-    if (normalized.includes("kemarin lusa")) {
-      tanggal = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString().split("T")[0];
-    } else if (normalized.includes("kemarin")) {
-      tanggal = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().split("T")[0];
-    } else if (normalized.includes("2 hari lalu") || normalized.includes("2 hari yang lalu")) {
-      tanggal = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString().split("T")[0];
-    }
-
-    const labelNominal = new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(num);
-
-    return {
-      deskripsi: text,
-      nominal: num,
-      tipe,
-      kategori: tipe === "pemasukan" ? "penjualan" : "bahan_baku",
-      tanggal,
-      reply: `💵 [Pemilahan Cepat Offline]: Transaksi senilai *${labelNominal}* terdeteksi sebagai *${tipe}* kategori *${tipe === "pemasukan" ? "penjualan" : "bahan baku"}*. Record sudah masuk kas!`
-    };
+    });
   };
+
+  const handleTargetSaved = (value: number) => {
+    setTargetLaba(value);
+    appendChatMessage({
+      sender: "ai",
+      time: timeStamp(),
+      text:
+        `Target harian **${formatRupiah(value)}** tersimpan. Angka ini jadi patokan Lembar Hari Ini di atas.\n\n` +
+        "Sekarang ketik pemasukan atau pengeluaran seperti ngobrol biasa:\n" +
+        "- Uang masuk: pakai kata **laku**, **terjual**, atau **dapat**. Contoh: *mie ayam laku 10 porsi 150 ribu kemarin*\n" +
+        "- Uang keluar: pakai kata **beli**, **belanja**, **kulakan**, atau **bayar**. Contoh: *beli tabung gas elpiji jualan 22 ribu*\n" +
+        "- Uang yang diambil untuk keperluan rumah juga dicatat sebagai **pribadi (prive)**, supaya tidak tercampur dengan untung.\n\n" +
+        "Semua catatan tersimpan di perangkat ini.",
+    });
+  };
+
+  const field = (
+    <div className="flex flex-col gap-6">
+      <h1 className="sr-only">Catat</h1>
+      <LembarHariIni
+        id="lembar-catat"
+        label="Untung hari ini"
+        untung={todayTotals.untungBersih}
+        target={targetIsSet ? targetLaba : null}
+        noTargetNote="Target harian belum diatur"
+        note={isDemoAccount(user?.email) ? "Data contoh" : undefined}
+      />
+      {/* Desktop only: today's sum as one right-aligned column */}
+      <dl className="hidden gap-2 border-t border-white/25 pt-5 text-base lg:grid lg:grid-cols-[1fr_auto]">
+        <dt className="text-on-accent-muted">Uang masuk</dt>
+        <dd className="text-right">
+          <Amount value={todayTotals.kasMasuk} size="note" signed />
+        </dd>
+        <dt className="text-on-accent-muted">Uang keluar</dt>
+        <dd className="text-right">
+          <Amount value={-todayTotals.kasKeluar} size="note" />
+        </dd>
+        {(todayTotals.modalMasuk > 0 || todayTotals.prive > 0) && (
+          <dd className="col-span-2 text-sm text-on-accent-muted">
+            Suntikan modal dan uang pribadi (prive) tidak dihitung sebagai untung.
+          </dd>
+        )}
+      </dl>
+    </div>
+  );
 
   return (
-    <div id="chat-interface-root" className="flex-1 flex flex-col h-full bg-slate-950 overflow-hidden relative">
-      
-      {/* Background wallpaper container for WhatsApp look */}
-      <div className="absolute inset-0 bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:16px_16px] opacity-15 pointer-events-none"></div>
-
-      {/* Warning banner of connection resets */}
+    <PanelLayout mode="panel" field={field} fieldLabel="Lembar hari ini">
       {errorBanner && (
-        <div className="bg-amber-950/40 border-b border-amber-500/10 px-4 py-2 text-[11px] text-amber-300 flex items-center justify-between z-10">
-          <span className="flex items-center gap-1.5 font-medium">
-            <AlertCircle className="h-4 w-4 text-amber-500" />
-            {errorBanner}
-          </span>
-          <button onClick={() => setErrorBanner("")} className="text-amber-500 hover:text-white font-bold font-mono">✕</button>
+        <div role="status" className="shrink-0 border-b border-line bg-surface-raised">
+          <div className="mx-auto flex max-w-[680px] items-center gap-3 px-4 py-2 text-sm">
+            <AlertCircle aria-hidden="true" className="h-5 w-5 shrink-0 text-expense" />
+            <span className="flex-1">{errorBanner}</span>
+            <button
+              type="button"
+              onClick={() => setErrorBanner("")}
+              aria-label="Tutup pemberitahuan"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-surface-sunk"
+            >
+              <X aria-hidden="true" className="h-5 w-5" />
+            </button>
+          </div>
         </div>
       )}
 
-      {/* MESSAGES CONSOLE SCROLL COMPONENT */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4 z-10">
-        
-        {/* Interactive guidance/tutorial widget for Indonesian SMEs */}
-        <AnimatePresence>
-          {showGuide ? (
-            <motion.div 
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: "auto", opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              className="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg mx-auto p-4.5 space-y-4 shadow-xl overflow-hidden relative"
-            >
-              <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
-                <span className="text-[10px] text-teal-400 font-extrabold uppercase tracking-wider flex items-center gap-1.5 animate-pulse">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  PANDUAN MEMULAI WARGAFINANCE ({guideStep + 1}/5)
-                </span>
-                <button 
-                  onClick={toggleGuide}
-                  title="Tutup Panduan"
-                  className="text-xs text-slate-500 hover:text-white font-mono hover:bg-slate-800 h-5 w-5 rounded flex items-center justify-center transition-colors cursor-pointer"
-                >
-                  ✕
-                </button>
+      <div ref={scrollAreaRef} className="min-h-0 flex-1 overflow-y-auto">
+        <div role="log" aria-label="Obrolan catat" className="mx-auto flex max-w-[680px] flex-col gap-5 px-4 py-5 lg:px-6">
+          {visibleMessages.map((m) =>
+            m.sender === "user" ? (
+              <div key={m.id} className="flex flex-col items-end gap-1">
+                <UserBubble>{m.text}</UserBubble>
+                <span className="text-xs text-ink-muted">{m.time}</span>
               </div>
-
-              {/* Step Material */}
-              <div className="min-h-[75px] flex items-start gap-3.5">
-                <div className="h-10 w-10 shrink-0 rounded-xl bg-teal-950/60 border border-teal-800/40 font-mono font-black text-teal-400 text-sm flex items-center justify-center">
-                  0{guideStep + 1}
-                </div>
-                <div className="space-y-1 text-xs text-left">
-                  {guideStep === 0 && (
-                    <>
-                      <h4 className="font-extrabold text-white text-xs">Langkah 1: Atur Target Keuntungan Harian 🎯</h4>
-                      <p className="text-slate-400 leading-relaxed font-sans mt-0.5">
-                        Buka tab <strong>&quot;Analitik Holistik&quot;</strong> di atas. Di kolom target, ketik batas keuntungan bersih harian warung Anda (misal: <code>350000</code>), lalu klik <strong>Ubah</strong>. Target ini adalah kunci pembobot kesuksesan dagangan harian Anda!
-                      </p>
-                    </>
-                  )}
-                  {guideStep === 1 && (
-                    <>
-                      <h4 className="font-extrabold text-white text-xs">Langkah 2: Menuturkan Pemasukan (Ketik &quot;terjual&quot; / &quot;laku&quot;) 💵</h4>
-                      <p className="text-slate-400 leading-relaxed font-sans mt-0.5">
-                        Setiap kali barang jualan laku, laporkan lewat obrolan biasa. Gunakan kata kunci bernada jualan seperti <strong>terjual</strong>, <strong>laku</strong>, atau <strong>dapat</strong>. Contoh: <code>&quot;mie ayam laku 10 porsi 150 ribu kemarin&quot;</code>. Sistem mendeteksinya sebagai <strong>Pemasukan</strong> jualan!
-                      </p>
-                    </>
-                  )}
-                  {guideStep === 2 && (
-                    <>
-                      <h4 className="font-extrabold text-white text-xs">Langkah 3: Menuturkan Biaya (Ketik &quot;beli&quot; / &quot;kulakan&quot;) 🛒</h4>
-                      <p className="text-slate-400 leading-relaxed font-sans mt-0.5">
-                        Setiap kali kasir mengeluarkan uang jualan, gunakan kata kunci berkaitan beban modal seperti <strong>beli</strong>, <strong>belanja</strong>, <strong>kulakan</strong>, atau <strong>bayar</strong>. Contoh: <code>&quot;beli tabung gas elpiji jualan 22 ribu&quot;</code>. Sistem mendeteksinya langsung sebagai <strong>Pengeluaran</strong> warung!
-                      </p>
-                    </>
-                  )}
-                  {guideStep === 3 && (
-                    <>
-                      <h4 className="font-extrabold text-white text-xs">Langkah 4: Mengisi Semua Kategori Di Analitik Holistik 📊</h4>
-                      <p className="text-slate-400 leading-relaxed font-sans mt-0.5">
-                        Halaman <strong>&quot;Analitik Holistik&quot;</strong> sanggup memilah semua pilar data usaha: <strong>Bahan Baku (kulakan)</strong>, <strong>Operasional (sewa/token)</strong>, dan yang terpenting: <strong>Pribadi (Prive)</strong>. Hindari kebocoran mengambil kas jualan untuk jajan mainan anak tanpa dicatat!
-                      </p>
-                    </>
-                  )}
-                  {guideStep === 4 && (
-                    <>
-                      <h4 className="font-extrabold text-white text-xs">Langkah 5: Pantau Grafik Historis & Sesi Data Aman 🔒</h4>
-                      <p className="text-slate-400 leading-relaxed font-sans mt-0.5">
-                        Seluruh rekor tersimpan aman & terlindungi 100% di memori offline peramban HP/perangkat Anda. Gunakan bagan visual dan penunjuk **History Harian** terpadu untuk mendeteksi dini kebocoran keuangan sebelum modal usaha jualan Anda tergerus habis!
-                      </p>
-                    </>
-                  )}
-                </div>
-              </div>
-
-              {/* Progress Steps Indicators & Navigation Buttons */}
-              <div className="flex items-center justify-between pt-1 border-t border-slate-800">
-                <div className="flex gap-1">
-                  {[0, 1, 2, 3, 4].map((step) => (
-                    <button
-                      key={step}
-                      onClick={() => setGuideStep(step)}
-                      className={`h-1.5 rounded-full transition-all ${
-                        step === guideStep ? "w-4 bg-teal-400" : "w-1.5 bg-slate-800"
-                      }`}
-                      title={`Langkah ${step + 1}`}
-                    />
-                  ))}
-                </div>
-                <div className="flex gap-2">
-                  <button 
-                    onClick={prevGuide}
-                    className="text-[10px] font-bold text-slate-400 hover:text-white px-2 py-1 bg-slate-950 rounded border border-slate-800 hover:bg-slate-800 transition-all cursor-pointer"
-                  >
-                    Sebelumnya
-                  </button>
-                  <button 
-                    onClick={nextGuide}
-                    className="text-[10px] font-bold text-teal-400 hover:text-white px-2.5 py-1 bg-teal-950 border border-teal-900 rounded hover:bg-teal-900 transition-all cursor-pointer"
-                  >
-                    {guideStep === 4 ? "Mulai Ulang" : "Berikutnya"}
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          ) : (
-            <div className="max-w-lg mx-auto flex justify-center">
-              <button 
-                onClick={toggleGuide}
-                className="inline-flex items-center gap-1.5 bg-slate-900/40 hover:bg-slate-900 border border-slate-800 px-3.5 py-1.5 rounded-full text-[11px] text-teal-400 hover:text-white transition-all cursor-pointer"
-              >
-                <Sparkles className="h-3 w-3 animate-bounce" />
-                <span>💡 Tampilkan Panduan Pengguna WargaFinance</span>
-              </button>
-            </div>
-          )}
-        </AnimatePresence>
-
-        {/* MESSAGES LIST ITERATION */}
-        {messages.map((m, idx) => {
-          const isAI = m.sender === "ai";
-          return (
-            <div
-              key={idx}
-              className={`flex ${isAI ? "justify-start" : "justify-end"} items-end space-x-2`}
-            >
-              {isAI && (
-                <div className="h-7 w-7 rounded-lg bg-emerald-700 font-mono text-white text-[10px] flex items-center justify-center font-bold shadow shrink-0">
-                  WF
-                </div>
-              )}
-              
-              <div
-                className={`max-w-[82%] sm:max-w-[70%] rounded-2xl px-4 py-3 relative border shadow ${
-                  isAI
-                    ? "bg-slate-900 border-slate-800 text-slate-200 rounded-tl-none"
-                    : "bg-emerald-700 border-emerald-600 text-white rounded-tr-none"
-                }`}
-              >
-                {/* Message text block parsed for formatting */}
-                <span className="text-xs font-sans text-slate-100 whitespace-pre-wrap leading-relaxed inline-block">
-                  {renderMarkdown(m.text)}
-                </span>
-
-                {/* Sub-card of transaction extracted details */}
-                {m.txDetails && m.txDetails.nominal > 0 && (
-                  <div className="mt-2.5 p-2 bg-slate-950/40 border border-white/5 rounded-xl space-y-1.5 text-[10px] font-sans text-slate-300">
-                    <div className="flex justify-between items-center text-white font-extrabold pb-1 border-b border-white/5">
-                      <span>✓ TERUKUR DI JURNAL KAS</span>
-                      <span className={`px-2 py-0.5 rounded border ${m.txDetails.tipe === "pemasukan" ? "bg-emerald-950/30 text-emerald-400 border-emerald-900/40" : "bg-red-950/30 text-red-400 border-red-900/40"}`}>
-                        {m.txDetails.tipe === "pemasukan" ? "Uang Masuk" : "Uang Keluar"}
-                      </span>
-                    </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      <div>
-                        <span className="text-slate-500 uppercase font-black font-mono block">Deskripsi:</span>
-                        <span className="truncate block font-semibold text-white">{m.txDetails.deskripsi}</span>
-                      </div>
-                      <div>
-                        <span className="text-slate-500 uppercase font-black font-mono block">Target Nominal:</span>
-                        <span className="truncate block font-extrabold text-emerald-350">
-                          {new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(m.txDetails.nominal)}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
+            ) : (
+              <div key={m.id} className="flex max-w-[92%] flex-col gap-2">
+                <div className="text-base leading-relaxed text-ink">{renderMarkdown(m.text)}</div>
+                {m.tx && (
+                  <TxReceipt
+                    message={m}
+                    liveTx={transactions.find((t) => t.id === m.tx!.id) || null}
+                    onCancelTx={(id) => {
+                      deleteTransaction(id);
+                      updateChatMessage(m.id, { txStatus: "cancelled" });
+                    }}
+                    onUndoCancel={(tx) => {
+                      restoreTransaction(tx, 0);
+                      updateChatMessage(m.id, { txStatus: "recorded" });
+                    }}
+                    onSaveEdit={(id, draft) => updateTransaction(id, draft)}
+                  />
                 )}
-
-                {/* Micro time stamp */}
-                <span className={`text-[8px] mt-1.5 block text-right font-mono ${isAI ? "text-slate-500" : "text-emerald-300"}`}>
-                  {m.time}
-                </span>
+                <span className="text-xs text-ink-muted">{m.time}</span>
               </div>
-            </div>
-          );
-        })}
+            )
+          )}
 
-        {/* LOADING TYPING STATE */}
-        {isTyping && (
-          <div className="flex justify-start items-center space-x-2">
-            <div className="h-7 w-7 rounded-lg bg-emerald-700 font-mono text-white text-[10px] flex items-center justify-center font-bold shadow">
-              WF
-            </div>
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl px-4 py-2.5 rounded-tl-none">
-              <div className="flex space-x-1 items-center h-4">
-                <span className="h-1.5 w-1.5 rounded-full bg-slate-450 animate-bounce" style={{ animationDelay: "0ms" }}></span>
-                <span className="h-1.5 w-1.5 rounded-full bg-slate-400 animate-bounce" style={{ animationDelay: "150ms" }}></span>
-                <span className="h-1.5 w-1.5 rounded-full bg-slate-460 animate-bounce" style={{ animationDelay: "300ms" }}></span>
-              </div>
-            </div>
-          </div>
-        )}
+          {user && !targetIsSet && <TargetQuestion initial={targetLaba} onSave={handleTargetSaved} />}
 
-        <div ref={chatEndRef}></div>
+          {isTyping && <p className="text-base text-ink-muted">Sedang mencatat…</p>}
+        </div>
       </div>
 
-      {/* LOWER NAVIGATION CONTROL AREA: SHORTCUTS & INPUT BOX */}
-      <div className="bg-gradient-to-t from-slate-950 via-slate-950 to-slate-900 border-t border-slate-800 p-4.5 space-y-3.5 z-10 shrink-0">
-        
-        {/* FAST CHEAT-SHEET SUGGESTIONS SELECTION ROW */}
-        <div className="space-y-1.5">
-          <div className="flex items-center space-x-1.5 text-[9px] font-extrabold uppercase text-slate-500 tracking-wider">
-            <Sparkles className="h-3 w-3 text-emerald-400" />
-            <span>Rekam Cepat Template Pilihan:</span>
-          </div>
-
-          <div className="flex overflow-x-auto gap-2 pb-1 scrollbar-thin scrollbar-thumb-slate-800">
-            {TEMPLATE_SUGGESTIONS.map((sc, scIdx) => (
+      {/* Composer: quick examples (prefill only) and the 16px input */}
+      <div className="shrink-0 border-t border-line bg-surface">
+        <div className="mx-auto flex max-w-[680px] flex-col gap-2 px-3 py-2.5 lg:px-6 lg:pb-5">
+          <div role="group" aria-label="Contoh cepat" className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-0.5 lg:mx-0 lg:flex-wrap lg:px-0">
+            {TEMPLATE_SUGGESTIONS.map((sc) => (
               <button
-                key={scIdx}
-                onClick={() => handleSubmit(sc.text)}
-                className="whitespace-nowrap bg-slate-900/50 hover:bg-slate-900 border border-slate-800 hover:border-slate-750 text-slate-350 hover:text-white rounded-xl px-3.5 py-2 text-[11px] transition-colors cursor-pointer"
+                key={sc.label}
+                type="button"
+                onClick={() => applyTemplate(sc.text)}
                 disabled={isTyping}
+                className="h-10 shrink-0 whitespace-nowrap rounded-full border border-line-strong bg-surface-raised px-4 text-sm font-semibold text-ink hover:border-accent-catat hover:text-accent-catat disabled:opacity-50"
               >
                 {sc.label}
               </button>
             ))}
           </div>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleSubmit(userInput);
+            }}
+            className="flex items-center gap-2"
+          >
+            <input
+              ref={inputRef}
+              type="text"
+              aria-label="Ketik transaksi"
+              placeholder="Contoh: Laku katering 30 porsi dapet 450 ribu..."
+              value={userInput}
+              onChange={(e) => setUserInput(e.target.value)}
+              disabled={isTyping}
+              enterKeyHint="send"
+              autoComplete="off"
+              className="h-12 min-w-0 flex-1 rounded-full border-[1.5px] border-line-strong bg-surface-raised px-5 text-base text-ink outline-none focus:border-accent-catat focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-catat disabled:bg-surface-sunk"
+            />
+            <button
+              type="submit"
+              aria-label="Kirim"
+              disabled={!userInput.trim() || isTyping}
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent-catat text-on-accent hover:bg-accent-catat-deep disabled:bg-surface-sunk disabled:text-ink-muted"
+            >
+              <ArrowUp aria-hidden="true" className="h-5 w-5" strokeWidth={2.5} />
+            </button>
+          </form>
         </div>
+      </div>
+    </PanelLayout>
+  );
+}
 
-        {/* INPUT CHAT FORM FOR REAL KEYING */}
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleSubmit(userInput);
-          }}
-          className="flex items-center space-x-2.5"
-        >
+// Conversational onboarding: the assistant asks for the daily target in the thread
+function TargetQuestion({ initial, onSave }: { initial: number; onSave: (value: number) => void }) {
+  const [digits, setDigits] = useState(String(initial));
+  const [error, setError] = useState("");
+  const inputId = "onboarding-target";
+
+  return (
+    <div className="flex max-w-[92%] flex-col gap-3">
+      <p className="text-base leading-relaxed">
+        Sebelum mulai: berapa <strong className="font-bold">target untung bersih harian</strong> warung Anda? Angka ini
+        dipakai untuk menghitung apakah hari ini sudah tembus target.
+      </p>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          const value = Number(digits);
+          if (!Number.isFinite(value) || value <= 0) {
+            setError("Isi target dalam rupiah, lebih dari Rp 0. Contoh: 350000");
+            return;
+          }
+          onSave(value);
+        }}
+        className="flex flex-col gap-2 rounded-sheet bg-surface-raised p-4"
+      >
+        <label htmlFor={inputId} className="text-sm font-semibold text-ink-muted">
+          Target untung harian (Rp)
+        </label>
+        <div className="flex gap-2">
           <input
+            id={inputId}
             type="text"
-            placeholder="Contoh: Laku katering 30 porsi dapet 450 ribu..."
-            value={userInput}
-            onChange={(e) => setUserInput(e.target.value)}
-            className="flex-1 bg-slate-900 border border-slate-800 focus:border-emerald-500 hover:border-slate-700 text-xs text-white placeholder-slate-650 rounded-2xl px-4 py-3.5 focus:outline-none transition-colors"
-            disabled={isTyping}
+            inputMode="numeric"
+            value={formatTypedAmount(digits)}
+            onChange={(e) => {
+              setDigits(e.target.value.replace(/\D/g, ""));
+              if (error) setError("");
+            }}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? `${inputId}-error` : undefined}
+            className="amount h-12 min-w-0 flex-1 rounded-control border-[1.5px] border-line-strong bg-surface-raised px-4 text-amount-note text-ink outline-none focus:border-accent-catat"
           />
           <button
             type="submit"
-            className={`h-11 w-11 shrink-0 bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] rounded-2xl text-white flex items-center justify-center transition-all cursor-pointer shadow-lg shadow-emerald-950/30 ${
-              !userInput.trim() || isTyping ? "opacity-40 cursor-not-allowed bg-slate-800" : ""
-            }`}
-            disabled={!userInput.trim() || isTyping}
+            className="h-12 shrink-0 rounded-control bg-accent-catat px-4 text-base font-semibold text-on-accent hover:bg-accent-catat-deep"
           >
-            <Send className="h-4.5 w-4.5 fill-white text-white" />
+            Simpan target
           </button>
-        </form>
+        </div>
+        {error && (
+          <p id={`${inputId}-error`} className="text-sm text-expense">
+            {error}
+          </p>
+        )}
+      </form>
+    </div>
+  );
+}
 
+interface TxReceiptProps {
+  message: ChatMessage;
+  liveTx: Transaction | null;
+  onCancelTx: (id: string) => void;
+  onUndoCancel: (tx: Transaction) => void;
+  onSaveEdit: (id: string, draft: TransactionDraft) => void;
+}
+
+// Receipt under an AI reply: what was recorded, with Ubah / Batalkan
+function TxReceipt({ message, liveTx, onCancelTx, onUndoCancel, onSaveEdit }: TxReceiptProps) {
+  const [editing, setEditing] = useState(false);
+  const [notice, setNotice] = useState("");
+  const editButtonRef = useRef<HTMLButtonElement | null>(null);
+  const undoButtonRef = useRef<HTMLButtonElement | null>(null);
+  const cancelButtonRef = useRef<HTMLButtonElement | null>(null);
+  const focusAfterRef = useRef<"edit" | "undo" | "cancel" | null>(null);
+  const cardRef = useRef<HTMLDivElement | null>(null);
+
+  // Keep the whole edit form (incl. Simpan) visible above the composer
+  useEffect(() => {
+    if (editing) cardRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [editing]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(""), 4000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  // Restore keyboard focus to the control that replaces the one just pressed
+  useEffect(() => {
+    const target = focusAfterRef.current;
+    focusAfterRef.current = null;
+    if (target === "edit") editButtonRef.current?.focus();
+    if (target === "undo") undoButtonRef.current?.focus();
+    if (target === "cancel") cancelButtonRef.current?.focus();
+  });
+
+  const snapshot = message.tx!;
+  const cancelled = message.txStatus === "cancelled";
+  const shown = liveTx || snapshot;
+  const isIncome = shown.tipe === "pemasukan";
+  const direction = isIncome ? "uang masuk" : "uang keluar";
+
+  if (!cancelled && !liveTx) {
+    return (
+      <div className="rounded-sheet bg-surface-raised px-4 py-3 text-sm text-ink-muted">
+        <span className="line-through">
+          {snapshot.deskripsi} · {formatRupiah(snapshot.nominal)}
+        </span>
+        <span className="mt-0.5 block">Sudah dihapus dari buku kas.</span>
       </div>
+    );
+  }
 
+  if (cancelled) {
+    return (
+      <div className="flex flex-col gap-1 rounded-sheet bg-surface-raised px-4 py-3">
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-sm font-bold text-expense">Dibatalkan, tidak masuk buku kas</span>
+          <button
+            ref={undoButtonRef}
+            type="button"
+            onClick={() => {
+              focusAfterRef.current = "cancel";
+              onUndoCancel(snapshot);
+            }}
+            className="-mr-2 h-11 rounded-control px-3 text-base font-semibold text-accent-catat underline underline-offset-4 hover:bg-accent-catat-tint"
+          >
+            Urungkan
+          </button>
+        </div>
+        <span className="text-base text-ink-muted line-through">
+          {snapshot.deskripsi} · {formatRupiah(snapshot.nominal)}
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <div ref={cardRef} className="rounded-sheet bg-surface-raised px-4 pb-2 pt-3">
+      {editing ? (
+        <div className="pb-2">
+          <TransactionEditForm
+            compact
+            initial={{ deskripsi: shown.deskripsi, nominal: shown.nominal, tipe: shown.tipe, kategori: shown.kategori }}
+            onCancel={() => {
+              focusAfterRef.current = "edit";
+              setEditing(false);
+            }}
+            onSave={(draft) => {
+              onSaveEdit(shown.id, draft);
+              focusAfterRef.current = "edit";
+              setEditing(false);
+              setNotice("Perubahan tersimpan.");
+            }}
+          />
+        </div>
+      ) : (
+        <>
+          <p className="text-sm font-semibold text-ink-muted">Tercatat di buku kas</p>
+          <div className="mt-1 flex items-baseline justify-between gap-3">
+            <span className={`text-sm font-bold ${isIncome ? "text-income" : "text-expense"}`}>
+              {categoryLabel(shown.kategori)} · {direction}
+            </span>
+            <Amount
+              value={isIncome ? shown.nominal : -shown.nominal}
+              size="row"
+              signed
+              className={isIncome ? "text-income" : "text-expense"}
+            />
+          </div>
+          <p className="mt-0.5 text-base text-ink">{shown.deskripsi}</p>
+          <div className="mt-1 flex items-center gap-1 border-t border-line pt-1">
+            <span role="status" className="mr-auto text-sm font-semibold text-income">
+              {notice}
+            </span>
+            <button
+              ref={editButtonRef}
+              type="button"
+              onClick={() => setEditing(true)}
+              className="h-11 rounded-control px-3 text-base font-semibold text-accent-catat hover:bg-accent-catat-tint"
+            >
+              Ubah
+            </button>
+            <button
+              ref={cancelButtonRef}
+              type="button"
+              onClick={() => {
+                focusAfterRef.current = "undo";
+                onCancelTx(shown.id);
+              }}
+              className="-mr-2 h-11 rounded-control px-3 text-base font-semibold text-expense hover:bg-expense-tint"
+            >
+              Batalkan
+            </button>
+          </div>
+        </>
+      )}
     </div>
   );
 }
