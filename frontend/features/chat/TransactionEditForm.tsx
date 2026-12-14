@@ -2,12 +2,16 @@
 
 import React, { useEffect, useId, useRef, useState } from "react";
 import { categoriesFor, categoryLabel, type TxType } from "@/lib/ledger";
+import { localISODate } from "@/lib/period";
+import { isValidISODate } from "@/lib/serverDate";
 
 export interface TransactionDraft {
   deskripsi: string;
   nominal: number;
   tipe: TxType;
   kategori: string;
+  /** "YYYY-MM-DD", never later than today */
+  tanggal: string;
 }
 
 interface Props {
@@ -29,10 +33,14 @@ export default function TransactionEditForm({ initial, onSave, onCancel, compact
   const [nominal, setNominal] = useState(String(initial.nominal));
   const [tipe, setTipe] = useState<TxType>(initial.tipe);
   const [kategori, setKategori] = useState(initial.kategori);
+  const [tanggal, setTanggal] = useState(initial.tanggal);
   const [nominalError, setNominalError] = useState("");
   const [deskripsiError, setDeskripsiError] = useState("");
+  const [tanggalError, setTanggalError] = useState("");
   const firstFieldRef = useRef<HTMLInputElement | null>(null);
   const nominalRef = useRef<HTMLInputElement | null>(null);
+  const tanggalRef = useRef<HTMLInputElement | null>(null);
+  const today = localISODate();
 
   useEffect(() => {
     firstFieldRef.current?.focus();
@@ -46,8 +54,14 @@ export default function TransactionEditForm({ initial, onSave, onCancel, compact
     const nom = Number(nominal.replace(/\D/g, ""));
     const descErr = desc ? "" : "Deskripsi tidak boleh kosong.";
     const nomErr = Number.isFinite(nom) && nom > 0 ? "" : "Isi nominal dalam rupiah, lebih dari Rp 0.";
+    const dateErr = !isValidISODate(tanggal)
+      ? "Pilih tanggal transaksi."
+      : tanggal > today
+        ? "Tanggal tidak boleh lewat dari hari ini."
+        : "";
     setDeskripsiError(descErr);
     setNominalError(nomErr);
+    setTanggalError(dateErr);
     if (descErr) {
       firstFieldRef.current?.focus();
       return;
@@ -56,11 +70,22 @@ export default function TransactionEditForm({ initial, onSave, onCancel, compact
       nominalRef.current?.focus();
       return;
     }
-    onSave({ deskripsi: desc, nominal: nom, tipe, kategori: options.includes(kategori) ? kategori : options[0] });
+    if (dateErr) {
+      tanggalRef.current?.focus();
+      return;
+    }
+    onSave({
+      deskripsi: desc,
+      nominal: nom,
+      tipe,
+      kategori: options.includes(kategori) ? kategori : options[0],
+      tanggal,
+    });
   };
 
   return (
     <form
+      noValidate
       onSubmit={handleSubmit}
       onKeyDown={(e) => {
         if (e.key === "Escape") {
@@ -71,7 +96,7 @@ export default function TransactionEditForm({ initial, onSave, onCancel, compact
       aria-label="Ubah transaksi"
       className={`grid gap-3 text-left ${compact ? "grid-cols-1" : "grid-cols-1 items-start md:grid-cols-12"}`}
     >
-      <div className={compact ? "" : "md:col-span-4"}>
+      <div className={compact ? "" : "md:col-span-5"}>
         <label htmlFor={`${uid}-desc`} className={labelClass}>Deskripsi</label>
         <input
           id={`${uid}-desc`}
@@ -91,7 +116,7 @@ export default function TransactionEditForm({ initial, onSave, onCancel, compact
         )}
       </div>
 
-      <div className={compact ? "" : "md:col-span-2"}>
+      <div className={compact ? "" : "md:col-span-3"}>
         <label htmlFor={`${uid}-nom`} className={labelClass}>Nominal (Rp)</label>
         <input
           id={`${uid}-nom`}
@@ -112,7 +137,28 @@ export default function TransactionEditForm({ initial, onSave, onCancel, compact
         )}
       </div>
 
-      <div className={compact ? "grid grid-cols-2 gap-2" : "md:col-span-4 grid grid-cols-2 gap-2"}>
+      <div className={compact ? "" : "md:col-span-4"}>
+        <label htmlFor={`${uid}-tgl`} className={labelClass}>Tanggal</label>
+        <input
+          id={`${uid}-tgl`}
+          ref={tanggalRef}
+          type="date"
+          value={tanggal}
+          max={today}
+          onChange={(e) => {
+            setTanggal(e.target.value);
+            if (tanggalError) setTanggalError("");
+          }}
+          aria-invalid={tanggalError ? true : undefined}
+          aria-describedby={tanggalError ? `${uid}-tgl-error` : undefined}
+          className={`${fieldClass} ${tanggalError ? "border-expense" : ""}`}
+        />
+        {tanggalError && (
+          <p id={`${uid}-tgl-error`} className="mt-1 text-sm text-expense">{tanggalError}</p>
+        )}
+      </div>
+
+      <div className={compact ? "grid grid-cols-2 gap-2" : "md:col-span-8 grid grid-cols-2 gap-2"}>
         <div>
           <label htmlFor={`${uid}-tipe`} className={labelClass}>Tipe</label>
           <select
@@ -144,7 +190,7 @@ export default function TransactionEditForm({ initial, onSave, onCancel, compact
         </div>
       </div>
 
-      <div className={`flex items-center gap-2 ${compact ? "justify-end" : "md:col-span-2 md:pt-5"}`}>
+      <div className={`flex items-center justify-end gap-2 ${compact ? "" : "md:col-span-4 md:pt-6"}`}>
         <button
           type="button"
           onClick={onCancel}

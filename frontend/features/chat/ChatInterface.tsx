@@ -8,7 +8,7 @@ import TransactionEditForm, { TransactionDraft } from "./TransactionEditForm";
 import { fallbackLocalParser, ASK_AMOUNT_REPLY } from "@/lib/fallbackParser";
 import { categoryLabel, computeTotals, sanitizeDraft } from "@/lib/ledger";
 import { filterByPeriod, localISODate } from "@/lib/period";
-import { formatRupiah, formatTypedAmount } from "@/lib/format";
+import { formatRupiah, formatShortDate, formatTypedAmount } from "@/lib/format";
 import PanelLayout from "../workspace/PanelLayout";
 import LembarHariIni from "../workspace/LembarHariIni";
 import Amount from "../workspace/Amount";
@@ -531,6 +531,8 @@ function TxReceipt({ message, liveTx, onCancelTx, onUndoCancel, onSaveEdit }: Tx
   const shown = liveTx || snapshot;
   const isIncome = shown.tipe === "pemasukan";
   const direction = isIncome ? "uang masuk" : "uang keluar";
+  // An entry filed under another day does not move today's Lembar: say so on the receipt
+  const otherDay = shown.tanggal !== localISODate();
 
   if (!cancelled && !liveTx) {
     return (
@@ -573,7 +575,7 @@ function TxReceipt({ message, liveTx, onCancelTx, onUndoCancel, onSaveEdit }: Tx
         <div className="pb-2">
           <TransactionEditForm
             compact
-            initial={{ deskripsi: shown.deskripsi, nominal: shown.nominal, tipe: shown.tipe, kategori: shown.kategori }}
+            initial={{ deskripsi: shown.deskripsi, nominal: shown.nominal, tipe: shown.tipe, kategori: shown.kategori, tanggal: shown.tanggal }}
             onCancel={() => {
               focusAfterRef.current = "edit";
               setEditing(false);
@@ -589,6 +591,9 @@ function TxReceipt({ message, liveTx, onCancelTx, onUndoCancel, onSaveEdit }: Tx
       ) : (
         <>
           <p className="text-sm font-semibold text-ink-muted">Tercatat di buku kas</p>
+          {otherDay && (
+            <p className="text-sm font-bold text-ink">Masuk ke {formatShortDate(shown.tanggal)} (bukan hari ini)</p>
+          )}
           <div className="mt-1 flex items-baseline justify-between gap-3">
             <span className={`text-sm font-bold ${isIncome ? "text-income" : "text-expense"}`}>
               {categoryLabel(shown.kategori)} · {direction}
