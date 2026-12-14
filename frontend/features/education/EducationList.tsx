@@ -402,8 +402,7 @@ export default function EducationList() {
     <div className="flex flex-col gap-5">
       <h1 className="text-2xl font-bold leading-tight">Edukasi Bisnis Warga</h1>
       <p className="text-base text-on-accent-muted">
-        Kurikulum finansial siap terap. Pelajari modul pembelajaran secara mandiri, lulus kuis, dan kumpulkan lencana
-        penghargaan usaha Anda.
+        Belajar pelan-pelan, satu pelajaran sehari. Lulus kuisnya, lalu kumpulkan lencana untuk usaha Anda.
       </p>
       <div className="flex flex-col gap-2 border-t border-white/25 pt-4">
         <p className="flex items-baseline justify-between gap-3 text-base">
@@ -516,7 +515,7 @@ export default function EducationList() {
       <section aria-labelledby="katalog-title" className="flex flex-col gap-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <h2 id="katalog-title" className="text-xl font-bold">
-            Katalog Materi Kurikulum
+            Daftar pelajaran
           </h2>
           <div className="relative sm:w-64">
             <label htmlFor="cari-materi" className="sr-only">
@@ -578,10 +577,8 @@ export default function EducationList() {
                         <Check aria-hidden="true" className="h-4 w-4" />
                         Selesai · Lencana {m.badgeName}
                       </span>
-                    ) : (
-                      <span className="text-ink-muted">Status: Tersedia Bebas</span>
-                    )}
-                    <span aria-hidden="true" className="inline-flex items-center gap-1 text-accent-belajar">
+                    ) : null}
+                    <span aria-hidden="true" className="ml-auto inline-flex items-center gap-1 text-accent-belajar">
                       Detail Materi
                       <ArrowRight className="h-4 w-4" />
                     </span>
