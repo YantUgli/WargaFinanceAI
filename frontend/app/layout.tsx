@@ -1,9 +1,26 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { Archivo } from "next/font/google";
 import "./globals.css";
+
+// Archivo variable font with its width axis: normal width for UI,
+// wdth 125 (see the `amount` utility) for money figures.
+const archivo = Archivo({
+  subsets: ["latin"],
+  axes: ["wdth"],
+  display: "swap",
+  variable: "--font-archivo",
+});
 
 export const metadata: Metadata = {
   title: "WargaFinance AI - Buku Kas & Kelas Bisnis Pintar UMKM Nusantara",
   description: "Kelola pencatatan keuangan harian & pelajari edukasi bisnis UMKM terlengkap",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 5,
+  themeColor: "#1f5fa8",
 };
 
 export default function RootLayout({
@@ -12,13 +29,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id">
-      <head>
-        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5" />
-      </head>
-      <body className="antialiased bg-slate-950 text-slate-100 min-h-screen selection:bg-teal-500/30 selection:text-white">
-        {children}
-      </body>
+    <html lang="id" className={archivo.variable}>
+      <body className="min-h-screen">{children}</body>
     </html>
   );
 }
