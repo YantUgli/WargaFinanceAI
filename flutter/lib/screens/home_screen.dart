@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../theme/warga_theme.dart';
+import 'account_screen.dart';
 import 'chat_screen.dart';
 import 'dashboard_screen.dart';
-import 'history_screen.dart';
-import 'profile_screen.dart';
-import 'setting_screen.dart';
+import 'education_screen.dart';
 
 // Satu menu di bilah bawah: tema per tab + warna penanda (swatch).
 class _Tab {
@@ -26,9 +25,11 @@ class _Tab {
 }
 
 // Layar utama setelah login.
-// Menampung 5 menu lewat bilah bawah (requirement UAS: minimal 5 menu).
-// Tiap tab memakai satu warna pecahan rupiah sebagai field: Buku Kas & Riwayat
-// ungu Rp10.000, Catat biru Rp50.000. Profil & Setting netral (kertas + tinta).
+// Menampung 4 menu lewat bilah bawah: Catat, Buku Kas, Belajar, Akun (urutan
+// sama dengan web; tab pertama = Catat, karena aplikasi ini mencatat dulu).
+// Tiap tab memakai satu warna pecahan rupiah sebagai field: Catat biru
+// Rp50.000, Buku Kas ungu Rp10.000, Belajar cokelat Rp5.000. Akun netral
+// (kertas + tinta). Riwayat dibuka dari Buku Kas; Profil dan Setting ada di Akun.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -41,14 +42,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
   static final List<_Tab> _tabs = [
     _Tab(
-      'Buku Kas',
-      Icons.account_balance_wallet_outlined,
-      Icons.account_balance_wallet,
-      WargaTheme.bukukas,
-      Denomination.bukukas.field,
-      const DashboardScreen(),
-    ),
-    _Tab(
       'Catat',
       Icons.chat_bubble_outline,
       Icons.chat_bubble,
@@ -57,28 +50,28 @@ class _HomeScreenState extends State<HomeScreen> {
       const ChatScreen(),
     ),
     _Tab(
-      'Riwayat',
-      Icons.receipt_long_outlined,
-      Icons.receipt_long,
+      'Buku Kas',
+      Icons.account_balance_wallet_outlined,
+      Icons.account_balance_wallet,
       WargaTheme.bukukas,
       Denomination.bukukas.field,
-      const HistoryScreen(),
+      const DashboardScreen(),
     ),
     _Tab(
-      'Profil',
+      'Belajar',
+      Icons.menu_book_outlined,
+      Icons.menu_book,
+      WargaTheme.belajar,
+      Denomination.belajar.field,
+      const EducationScreen(),
+    ),
+    _Tab(
+      'Akun',
       Icons.person_outline,
       Icons.person,
       WargaTheme.base,
       Warna.lineStrong,
-      const ProfileScreen(),
-    ),
-    _Tab(
-      'Setting',
-      Icons.settings_outlined,
-      Icons.settings,
-      WargaTheme.base,
-      Warna.lineStrong,
-      const SettingScreen(),
+      const AccountScreen(),
     ),
   ];
 

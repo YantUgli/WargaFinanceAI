@@ -10,7 +10,7 @@ import '../widgets/field_header.dart';
 import '../widgets/transaction_form_sheet.dart';
 import '../widgets/transaction_tile.dart';
 
-// Layar "Riwayat Transaksi".
+// Layar "Riwayat Transaksi" (dibuka dari Buku Kas lewat "Lihat semua riwayat").
 // Menampilkan ringkasan + daftar transaksi yang dikelompokkan per tanggal,
 // serta menyediakan operasi CRUD lengkap (tambah, lihat, edit, hapus).
 class HistoryScreen extends StatelessWidget {
@@ -87,7 +87,23 @@ class HistoryScreen extends StatelessWidget {
         builder: (context, prov, _) {
           return Column(
             children: [
-              FieldHeader(title: 'Riwayat', child: _summary(prov)),
+              FieldHeader(
+                title: 'Riwayat',
+                // Dibuka dari Buku Kas sebagai layar tersendiri: perlu tombol kembali.
+                leading: Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: IconButton(
+                    tooltip: 'Kembali',
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    icon: const Icon(Icons.arrow_back),
+                    style: IconButton.styleFrom(
+                      foregroundColor: Warna.onField,
+                      minimumSize: const Size(48, 48),
+                    ),
+                  ),
+                ),
+                child: _summary(prov),
+              ),
               Expanded(
                 child: prov.isLoading && prov.transactions.isEmpty
                     ? const Center(child: CircularProgressIndicator())

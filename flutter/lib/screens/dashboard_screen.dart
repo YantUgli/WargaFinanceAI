@@ -10,6 +10,7 @@ import '../widgets/amount.dart';
 import '../widgets/field_header.dart';
 import '../widgets/lembar.dart';
 import '../widgets/transaction_tile.dart';
+import 'history_screen.dart';
 
 // Layar Buku Kas (Dashboard): untung hari ini terhadap target di field ungu,
 // lalu hitungan, uang keluar per kategori, dan catatan terbaru di atas kertas.
@@ -20,6 +21,17 @@ class DashboardScreen extends StatelessWidget {
   static String _todayIso() {
     final now = DateTime.now();
     return '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+  }
+
+  // Riwayat dibuka sebagai layar tersendiri; rute baru ada di bawah
+  // MaterialApp, jadi tema ungu Buku Kas dipasang lagi di sini.
+  void _openHistory(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            Theme(data: WargaTheme.bukukas, child: const HistoryScreen()),
+      ),
+    );
   }
 
   @override
@@ -88,6 +100,12 @@ class DashboardScreen extends StatelessWidget {
                                 TransactionTile(trx: t, showDelete: false),
                             ],
                           ),
+                        const SizedBox(height: 12),
+                        OutlinedButton.icon(
+                          onPressed: () => _openHistory(context),
+                          icon: const Icon(Icons.receipt_long_outlined),
+                          label: const Text('Lihat semua riwayat'),
+                        ),
                       ],
                     ),
                   ),

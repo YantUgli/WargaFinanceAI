@@ -10,35 +10,10 @@ import '../widgets/amount.dart';
 import '../widgets/transaction_tile.dart';
 import 'edit_profile_screen.dart';
 
-// Layar Profil — info pemilik + statistik singkat + tombol logout.
-// Foto profil (image_picker) ditambahkan pada Fase 5.
-class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key});
-
-  Future<void> _confirmLogout(BuildContext context) async {
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Keluar?'),
-        content: const Text('Yakin ingin keluar dari akun ini?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            style: TextButton.styleFrom(foregroundColor: Warna.ink),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Warna.expense),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Keluar'),
-          ),
-        ],
-      ),
-    );
-    if (yes == true && context.mounted) {
-      context.read<AuthProvider>().logout();
-    }
-  }
+// Bagian Profil di layar Akun: info pemilik, statistik singkat, Edit Profil.
+// Bukan layar sendiri; AccountScreen yang memegang Scaffold dan tombol Keluar.
+class ProfileSection extends StatelessWidget {
+  const ProfileSection({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -47,91 +22,80 @@ class ProfileScreen extends StatelessWidget {
     final path = user?.photoPath;
     final hasPhoto = path != null && File(path).existsSync();
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Profil')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        children: [
-          // Identitas: foto profil (komponen multimedia: Image/Icon), nama, email
-          Row(
-            children: [
-              CircleAvatar(
-                radius: 36,
-                backgroundColor: Warna.paperSunk,
-                backgroundImage: hasPhoto ? FileImage(File(path)) : null,
-                child: hasPhoto
-                    ? null
-                    : const Icon(
-                        Icons.person_outline,
-                        size: 40,
-                        color: Warna.inkMuted,
-                      ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(user?.name ?? '-', style: WargaType.headline),
-                    Text(user?.email ?? '-', style: WargaType.meta),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 24),
-
-          // Ringkasan singkat
-          LedgerSheet(
-            children: [
-              _row(
-                'Jumlah catatan',
-                Text('${prov.transactions.length}', style: WargaType.amountRow),
-              ),
-              _row('Saldo', Amount(prov.balance)),
-            ],
-          ),
-          const SizedBox(height: 16),
-
-          // Detail usaha
-          LedgerSheet(
-            children: [
-              _info(
-                'Nama Usaha',
-                (user?.shopName.isNotEmpty ?? false) ? user!.shopName : '-',
-              ),
-              _info('Email', user?.email ?? '-'),
-            ],
-          ),
-          const SizedBox(height: 16),
-
-          // Aksi
-          LedgerSheet(
-            children: [
-              ListTile(
-                leading: const Icon(Icons.edit_outlined),
-                title: const Text('Edit Profil'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const EditProfileScreen(),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Identitas: foto profil (komponen multimedia: Image/Icon), nama, email
+        Row(
+          children: [
+            CircleAvatar(
+              radius: 36,
+              backgroundColor: Warna.paperSunk,
+              backgroundImage: hasPhoto ? FileImage(File(path)) : null,
+              child: hasPhoto
+                  ? null
+                  : const Icon(
+                      Icons.person_outline,
+                      size: 40,
+                      color: Warna.inkMuted,
                     ),
-                  );
-                },
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(user?.name ?? '-', style: WargaType.headline),
+                  Text(user?.email ?? '-', style: WargaType.meta),
+                ],
               ),
-              ListTile(
-                leading: const Icon(Icons.logout, color: Warna.expense),
-                title: Text(
-                  'Keluar',
-                  style: WargaType.bodyStrong.copyWith(color: Warna.expense),
-                ),
-                onTap: () => _confirmLogout(context),
-              ),
-            ],
-          ),
-        ],
-      ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 24),
+
+        // Ringkasan singkat
+        LedgerSheet(
+          children: [
+            _row(
+              'Jumlah catatan',
+              Text('${prov.transactions.length}', style: WargaType.amountRow),
+            ),
+            _row('Saldo', Amount(prov.balance)),
+          ],
+        ),
+        const SizedBox(height: 16),
+
+        // Detail usaha
+        LedgerSheet(
+          children: [
+            _info(
+              'Nama Usaha',
+              (user?.shopName.isNotEmpty ?? false) ? user!.shopName : '-',
+            ),
+            _info('Email', user?.email ?? '-'),
+          ],
+        ),
+        const SizedBox(height: 16),
+
+        // Aksi
+        LedgerSheet(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.edit_outlined),
+              title: const Text('Edit Profil'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const EditProfileScreen(),
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+      ],
     );
   }
 

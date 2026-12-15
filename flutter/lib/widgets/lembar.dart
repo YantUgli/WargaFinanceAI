@@ -75,7 +75,7 @@ class Lembar extends StatelessWidget {
               ],
             )
           else
-            Text('Atur target harian di menu Setting.', style: muted),
+            Text('Atur target harian di menu Akun.', style: muted),
           const SizedBox(height: 10),
           GuillocheLine(fill: fill, mark: mark),
         ],
