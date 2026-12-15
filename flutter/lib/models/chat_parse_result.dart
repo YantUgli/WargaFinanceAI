@@ -3,7 +3,8 @@ import 'transaction.dart';
 
 // Hasil pemilahan teks chat menjadi data transaksi terstruktur.
 // Bentuknya mengikuti respons backend Next.js (/api/chat):
-// { deskripsi, nominal, tipe, kategori, tanggal, reply }.
+// { deskripsi, nominal, tipe, kategori, tanggal, reply, source }.
+// `source` ("ai" / "fallback") opsional: server lama tidak mengirimnya.
 class ChatParseResult {
   final String deskripsi;
   final double nominal;
@@ -11,6 +12,7 @@ class ChatParseResult {
   final String kategori; // penjualan, bahan_baku, dll
   final String tanggal; // 'YYYY-MM-DD'
   final String reply; // balasan ramah untuk ditampilkan di chat
+  final String? source; // "ai" / "fallback" dari server; null bila tidak ada
 
   const ChatParseResult({
     required this.deskripsi,
@@ -19,9 +21,13 @@ class ChatParseResult {
     required this.kategori,
     required this.tanggal,
     required this.reply,
+    this.source,
   });
 
   bool get isIncome => tipe == 'pemasukan';
+
+  // True bila server memakai parser cadangan (Gemini tidak tersedia/gagal).
+  bool get fromFallback => source == 'fallback';
 
   factory ChatParseResult.fromJson(Map<String, dynamic> json) {
     return ChatParseResult(
@@ -31,6 +37,7 @@ class ChatParseResult {
       kategori: (json['kategori'] ?? 'lain_lain').toString(),
       tanggal: (json['tanggal'] ?? '').toString(),
       reply: (json['reply'] ?? '').toString(),
+      source: json['source']?.toString(),
     );
   }
 

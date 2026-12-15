@@ -6,6 +6,7 @@ import { useChatStore, getActiveEmail, ChatMessage, Transaction } from "./chatSt
 import UserBubble from "./UserBubble";
 import TransactionEditForm, { TransactionDraft } from "./TransactionEditForm";
 import { fallbackLocalParser, ASK_AMOUNT_REPLY } from "@/lib/fallbackParser";
+import { draftReason, type DraftReason, type ParseSource } from "@/lib/confidence";
 import { categoryLabel, computeTotals, sanitizeDraft } from "@/lib/ledger";
 import { filterByPeriod, localISODate } from "@/lib/period";
 import { formatRupiah, formatShortDate, formatTypedAmount } from "@/lib/format";
@@ -175,6 +176,8 @@ export default function ChatInterface() {
     chatMessages: messages,
     chatPending: isTyping,
     addTransaction,
+    buildTransaction,
+    confirmDraft,
     deleteTransaction,
     restoreTransaction,
     updateTransaction,
@@ -214,10 +217,13 @@ export default function ChatInterface() {
   }, [messages, isTyping, targetIsSet]);
 
   // Records a parsed reply, or asks for the amount when none was found.
-  // Drops the reply if the account changed while the request was in flight.
+  // Low-confidence results (fallback parser, or an unusually large amount) become
+  // a draft that only counts after Simpan. Drops the reply if the account changed
+  // while the request was in flight.
   const recordReply = (
     ownerEmail: string,
-    parsed: { deskripsi?: unknown; nominal?: unknown; tipe?: unknown; kategori?: unknown; tanggal?: unknown; reply?: unknown }
+    parsed: { deskripsi?: unknown; nominal?: unknown; tipe?: unknown; kategori?: unknown; tanggal?: unknown; reply?: unknown },
+    source: ParseSource
   ) => {
     if (getActiveEmail() !== ownerEmail) return;
     const draft = sanitizeDraft(parsed);
@@ -225,8 +231,21 @@ export default function ChatInterface() {
     if (draft.nominal > 0) {
       const tanggal =
         typeof parsed.tanggal === "string" && /^\d{4}-\d{2}-\d{2}$/.test(parsed.tanggal) ? parsed.tanggal : undefined;
-      const tx = addTransaction(draft.deskripsi, draft.nominal, draft.tipe, draft.kategori, tanggal);
-      appendChatMessage({ sender: "ai", text: reply || "Transaksi berhasil dicatat.", time: timeStamp(), tx, txStatus: "recorded" });
+      const reason = draftReason({ source, nominal: draft.nominal, tipe: draft.tipe, existing: transactions });
+      if (reason) {
+        const tx = buildTransaction(draft.deskripsi, draft.nominal, draft.tipe, draft.kategori, tanggal);
+        appendChatMessage({
+          sender: "ai",
+          text: "Saya sudah baca catatan Anda, tapi belum disimpan. Cek dulu ya.",
+          time: timeStamp(),
+          tx,
+          txStatus: "draft",
+          draftReason: reason,
+        });
+      } else {
+        const tx = addTransaction(draft.deskripsi, draft.nominal, draft.tipe, draft.kategori, tanggal);
+        appendChatMessage({ sender: "ai", text: reply || "Transaksi berhasil dicatat.", time: timeStamp(), tx, txStatus: "recorded" });
+      }
     } else {
       appendChatMessage({ sender: "ai", text: ASK_AMOUNT_REPLY, time: timeStamp() });
     }
@@ -249,12 +268,13 @@ export default function ChatInterface() {
         body: JSON.stringify({ message: textClean, history: [], localDate: localISODate() }),
       });
       if (!resp.ok) throw new Error("Gagal memperoleh respons dari server asisten.");
-      recordReply(ownerEmail, await resp.json());
+      const data = await resp.json();
+      recordReply(ownerEmail, data, data?.source === "fallback" ? "fallback" : "ai");
     } catch (err) {
       // Handled: falls back to the same local parser the server uses
       console.warn("Chat API unreachable, using offline parser:", err);
       setErrorBanner("Sambungan asisten AI terputus. Menggunakan pemilahan offline otomatis.");
-      recordReply(ownerEmail, fallbackLocalParser(textClean));
+      recordReply(ownerEmail, fallbackLocalParser(textClean), "fallback");
     } finally {
       setChatPending(false);
       requestAnimationFrame(() => inputRef.current?.focus());
@@ -367,6 +387,9 @@ export default function ChatInterface() {
                       updateChatMessage(m.id, { txStatus: "recorded" });
                     }}
                     onSaveEdit={(id, draft) => updateTransaction(id, draft)}
+                    onConfirmDraft={(draft) => confirmDraft(m.id, draft)}
+                    onDiscardDraft={() => updateChatMessage(m.id, { txStatus: "discarded" })}
+                    onRestoreDraft={() => updateChatMessage(m.id, { txStatus: "draft" })}
                   />
                 )}
                 <span className="text-xs text-ink-muted">{m.time}</span>
@@ -494,10 +517,18 @@ interface TxReceiptProps {
   onCancelTx: (id: string) => void;
   onUndoCancel: (tx: Transaction) => void;
   onSaveEdit: (id: string, draft: TransactionDraft) => void;
+  onConfirmDraft: (draft?: TransactionDraft) => void;
+  onDiscardDraft: () => void;
+  onRestoreDraft: () => void;
 }
 
+const DRAFT_REASON_COPY: Record<DraftReason, string> = {
+  offline: "Hasil ini dibaca tanpa bantuan asisten, jadi bisa kurang tepat.",
+  outlier: "Jumlahnya jauh lebih besar dari biasanya. Pastikan tidak salah ketik.",
+};
+
 // Receipt under an AI reply: what was recorded, with Ubah / Batalkan
-function TxReceipt({ message, liveTx, onCancelTx, onUndoCancel, onSaveEdit }: TxReceiptProps) {
+function TxReceipt({ message, liveTx, onCancelTx, onUndoCancel, onSaveEdit, onConfirmDraft, onDiscardDraft, onRestoreDraft }: TxReceiptProps) {
   const [editing, setEditing] = useState(false);
   const [notice, setNotice] = useState("");
   const editButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -527,14 +558,36 @@ function TxReceipt({ message, liveTx, onCancelTx, onUndoCancel, onSaveEdit }: Tx
   });
 
   const snapshot = message.tx!;
+  const isDraft = message.txStatus === "draft";
+  const discarded = message.txStatus === "discarded";
   const cancelled = message.txStatus === "cancelled";
-  const shown = liveTx || snapshot;
+  const shown = isDraft ? snapshot : liveTx || snapshot;
   const isIncome = shown.tipe === "pemasukan";
   const direction = isIncome ? "uang masuk" : "uang keluar";
   // An entry filed under another day does not move today's Lembar: say so on the receipt
   const otherDay = shown.tanggal !== localISODate();
 
-  if (!cancelled && !liveTx) {
+  if (discarded) {
+    return (
+      <div className="flex flex-col gap-1 rounded-sheet bg-surface-raised px-4 py-3">
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-sm font-bold text-expense">Tidak disimpan, tidak masuk buku kas</span>
+          <button
+            type="button"
+            onClick={onRestoreDraft}
+            className="-mr-2 h-11 rounded-control px-3 text-base font-semibold text-accent-catat underline underline-offset-4 hover:bg-accent-catat-tint"
+          >
+            Urungkan
+          </button>
+        </div>
+        <span className="text-base text-ink-muted line-through">
+          {snapshot.deskripsi} · {formatRupiah(snapshot.nominal)}
+        </span>
+      </div>
+    );
+  }
+
+  if (!isDraft && !cancelled && !liveTx) {
     return (
       <div className="rounded-sheet bg-surface-raised px-4 py-3 text-sm text-ink-muted">
         <span className="line-through">
@@ -581,16 +634,24 @@ function TxReceipt({ message, liveTx, onCancelTx, onUndoCancel, onSaveEdit }: Tx
               setEditing(false);
             }}
             onSave={(draft) => {
-              onSaveEdit(shown.id, draft);
+              if (isDraft) onConfirmDraft(draft);
+              else onSaveEdit(shown.id, draft);
               focusAfterRef.current = "edit";
               setEditing(false);
-              setNotice("Perubahan tersimpan.");
+              setNotice(isDraft ? "Tersimpan di buku kas." : "Perubahan tersimpan.");
             }}
           />
         </div>
       ) : (
         <>
-          <p className="text-sm font-semibold text-ink-muted">Tercatat di buku kas</p>
+          {isDraft ? (
+            <>
+              <p className="text-sm font-bold text-ink">Belum disimpan, cek dulu</p>
+              {message.draftReason && <p className="text-base text-ink-muted">{DRAFT_REASON_COPY[message.draftReason]}</p>}
+            </>
+          ) : (
+            <p className="text-sm font-semibold text-ink-muted">Tercatat di buku kas</p>
+          )}
           {otherDay && (
             <p className="text-sm font-bold text-ink">Masuk ke {formatShortDate(shown.tanggal)} (bukan hari ini)</p>
           )}
@@ -610,6 +671,15 @@ function TxReceipt({ message, liveTx, onCancelTx, onUndoCancel, onSaveEdit }: Tx
             <span role="status" className="mr-auto text-sm font-semibold text-income">
               {notice}
             </span>
+            {isDraft && (
+              <button
+                type="button"
+                onClick={() => onConfirmDraft()}
+                className="h-11 rounded-control bg-accent-catat px-4 text-base font-semibold text-on-accent hover:bg-accent-catat-deep"
+              >
+                Simpan
+              </button>
+            )}
             <button
               ref={editButtonRef}
               type="button"
@@ -622,12 +692,16 @@ function TxReceipt({ message, liveTx, onCancelTx, onUndoCancel, onSaveEdit }: Tx
               ref={cancelButtonRef}
               type="button"
               onClick={() => {
+                if (isDraft) {
+                  onDiscardDraft();
+                  return;
+                }
                 focusAfterRef.current = "undo";
                 onCancelTx(shown.id);
               }}
               className="-mr-2 h-11 rounded-control px-3 text-base font-semibold text-expense hover:bg-expense-tint"
             >
-              Batalkan
+              {isDraft ? "Buang" : "Batalkan"}
             </button>
           </div>
         </>
