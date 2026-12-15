@@ -40,27 +40,34 @@ Four confirmed differentiators, held together:
 
 **Confirmed capabilities (web, `frontend/`):**
 - Logged-out landing page and client-side login/register (`/login`, `/register`; accounts in `localStorage`). Demo account: budi@wargafinance.com.
-- Workspace with three tabs, kept as the structure: **Chat** (record by text), **Dashboard** (today's profit vs target, totals, category breakdown, history grouped by day, manual entry and filtering), **Edukasi** (five modules with lessons, a worked case, and a quiz).
-- `POST /api/chat` wraps Gemini (`gemini-2.5-flash-lite`) and falls back to a deterministic local parser; it also serves the Flutter client.
+- Workspace with three tabs, kept as the structure: **Catat** (record by text), **Buku Kas** (today's profit vs target, totals, category breakdown, history grouped by day, manual entry and filtering), **Belajar** (five modules with lessons, a worked case, and a quiz).
+- `POST /api/chat` wraps Gemini (`gemini-2.5-flash-lite`) and falls back to a deterministic local parser; it also serves the Flutter client. The response carries `source: "ai" | "fallback"` so clients can tell which parser produced the entry.
+- AI-parsed entries are saved immediately and can be corrected in the chat bubble with "Ubah" / "Batalkan" (see Decisions). Low-confidence results are shown as a draft that must be confirmed with "Simpan".
 - Per-account storage (`wargafinance_<slot>::<email>`), edit and undo on entries, capital injection (`modal_masuk`) and personal withdrawal (`pribadi`/prive) counted as cash flow but excluded from profit.
 - Transaction categories. Income: penjualan, keuntungan, modal_masuk, lain_lain. Expense: bahan_baku, operasional, pribadi, kerugian, lain_lain.
 
 **Constraints:**
 - Keep the existing Indonesian copy. Only jargon and fabricated claims are replaced, and each replacement is listed for approval before it ships.
-- Keep the three-tab structure (Chat / Dashboard / Edukasi). Plainer tab names are a proposal, not yet a decision (for example "Catat / Buku Kas / Belajar" in place of "Obrolan Asisten AI / Analitik Holistik / Pojok Edukasi").
+- Keep the three-tab structure. The tab names are decided and already shipped in the web app: **Catat / Buku Kas / Belajar** (they replace "Obrolan Asisten AI / Analitik Holistik / Pojok Edukasi").
 - The design must be portable to the Flutter app: semantic tokens that map onto Material `ThemeData` / `ColorScheme` / `TextTheme`, and no web-only technique as the core of the identity.
 - No backend database and no cloud sync; do not design flows that imply one.
 
-**Explicitly undecided:**
-- Light or dark as the default theme. Dark mode is not a binding commitment; light may become the default.
-- Final tab labels and the jargon replacement list (proposed, awaiting approval).
-- Whether an AI-parsed entry is shown as a draft to confirm before it is saved.
+**Decisions:**
+- **Theme: light only.** There is no dark theme and no theme toggle (web or Flutter). A dark theme is only added if a concrete use-scene calls for it (see DESIGN.md).
+- **AI-parsed entries are saved immediately**, then correctable in the chat bubble with "Ubah" (edit) and "Batalkan" (undo). **Exception: a draft.** An entry is shown as a DRAFT that must be confirmed with "Simpan" before it counts in the ledger and totals when the result is low-confidence, defined as:
+  1. it came from the deterministic fallback parser (the client-side offline fallback, or the server's fallback when Gemini is unavailable or failed; the server reports this as `source: "fallback"`), or
+  2. its amount is an outlier: more than 10x the median amount of the user's existing entries of the same type (income or expense), and only when the user has at least 5 such entries.
+  A draft can be edited ("Ubah", which saves it) or discarded, and the bubble says in plain words why it needs a check.
+- Tab labels: Catat / Buku Kas / Belajar (see Constraints).
+
+**Still undecided:**
+- The jargon replacement list (proposed, awaiting approval).
 
 ## Brand Commitments
 
 - **Name:** WargaFinance AI.
 - **Voice:** Indonesian, warm and colloquial, specific to warung life (kulakan, gas melon, bon jajan anak). Plain words over accounting or tech jargon ("Analitik Holistik", "Kabin Finansial", "Proporsional Struktur Kasir" are the kind of phrasing to retire).
-- No logo, palette, or typeface is a binding commitment; the current dark teal/emerald look is not to be preserved.
+- No logo, palette, or typeface is a binding commitment; the old dark teal/emerald look is gone and is not to be restored. The product is light only.
 
 ## Evidence on Hand
 
