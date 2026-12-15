@@ -4,6 +4,7 @@
 // (a stacked sum on the Rp5.000 brown field), then walks through the three
 // workspace tabs in their own denomination colours.
 import React, { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, X } from "lucide-react";
@@ -272,11 +273,22 @@ export default function LandingPage() {
   return (
     <div className="landing-root flex min-h-dvh flex-col bg-surface pb-24 text-ink lg:pb-0">
       <header className={`${container} flex h-16 items-center gap-8 lg:h-[72px]`}>
-        <span className="flex shrink-0 flex-col leading-tight">
-          <span className="whitespace-nowrap text-lg font-extrabold tracking-tight [font-variation-settings:'wdth'_112] lg:text-xl">
-            WargaFinance AI
+        <span className="flex shrink-0 items-center gap-3 leading-tight">
+          <Image
+            src="/brand/simbol-dua-warna.svg"
+            alt=""
+            width={36}
+            height={36}
+            unoptimized
+            aria-hidden="true"
+            className="h-8 w-8 shrink-0 lg:h-9 lg:w-9"
+          />
+          <span className="flex flex-col leading-tight">
+            <span className="whitespace-nowrap text-lg font-extrabold tracking-tight [font-variation-settings:'wdth'_112] lg:text-xl">
+              WargaFinance AI
+            </span>
+            <span className="hidden whitespace-nowrap text-[13px] font-semibold text-ink-muted sm:block">Buku Kas &amp; Kelas Bisnis</span>
           </span>
-          <span className="hidden whitespace-nowrap text-[13px] font-semibold text-ink-muted sm:block">Buku Kas &amp; Kelas Bisnis</span>
         </span>
         <nav aria-label="Bagian halaman" className="ml-auto hidden items-center gap-1 lg:flex">
           {[
@@ -555,7 +567,18 @@ export default function LandingPage() {
       </main>
 
       <footer className={`${container} py-8 text-sm text-ink-muted`}>
-        <p>© 2026 WargaFinance AI · Proyek sumber terbuka (Apache-2.0)</p>
+        <p className="inline-flex items-center gap-2">
+          <Image
+            src="/brand/simbol-kecil-tinta.svg"
+            alt=""
+            width={18}
+            height={18}
+            unoptimized
+            aria-hidden="true"
+            className="h-[18px] w-[18px] shrink-0"
+          />
+          <span>© 2026 WargaFinance AI · Proyek sumber terbuka (Apache-2.0)</span>
+        </p>
       </footer>
 
       {/* Phones: the main action stays in thumb reach */}

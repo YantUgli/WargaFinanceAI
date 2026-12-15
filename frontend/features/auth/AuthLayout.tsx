@@ -1,4 +1,5 @@
 import React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import GuillocheLine from "../workspace/GuillocheLine";
@@ -16,8 +17,19 @@ export default function AuthLayout({ title, subtitle, children }: AuthLayoutProp
     <div data-tab="catat" className="min-h-dvh bg-surface text-ink lg:grid lg:grid-cols-2">
       <div className="on-field flex flex-col gap-6 bg-field px-5 pb-8 pt-4 text-on-accent lg:sticky lg:top-0 lg:h-dvh lg:px-14 lg:py-12">
         <div className="flex items-center justify-between gap-3">
-          <span className="text-lg font-extrabold tracking-tight [font-variation-settings:'wdth'_112]">
-            WargaFinance <span className="font-semibold">AI</span>
+          <span className="inline-flex items-center gap-2.5 text-lg font-extrabold tracking-tight [font-variation-settings:'wdth'_112]">
+            <Image
+              src="/brand/simbol-putih.svg"
+              alt=""
+              width={28}
+              height={28}
+              unoptimized
+              aria-hidden="true"
+              className="h-7 w-7 shrink-0"
+            />
+            <span>
+              WargaFinance <span className="font-semibold">AI</span>
+            </span>
           </span>
           <Link
             href="/"

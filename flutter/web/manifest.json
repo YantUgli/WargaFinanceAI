@@ -1,11 +1,11 @@
 {
-    "name": "uas_04sifp012_bryant_nanur",
-    "short_name": "uas_04sifp012_bryant_nanur",
+    "name": "WargaFinance AI",
+    "short_name": "WargaFinance",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#1f5fa8",
+    "theme_color": "#1f5fa8",
+    "description": "WargaFinance AI - Buku Kas & Kelas Bisnis Pintar UMKM",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

@@ -118,13 +118,14 @@ flutter:
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
 
-# Konfigurasi flutter_launcher_icons — membuat ikon launcher (logo dompet)
+# Konfigurasi flutter_launcher_icons — membuat ikon launcher (Tenda Obrolan)
 # dari assets/icon/icon.png. Jalankan: dart run flutter_launcher_icons
 flutter_launcher_icons:
   android: true
   ios: false
   image_path: "assets/icon/icon.png"
   min_sdk_android: 21
-  # Adaptive icon (Android 8+): latar emerald + logo dompet sebagai foreground.
-  adaptive_icon_background: "#059669"
+  # Adaptive icon (Android 8+): latar biru #1f5fa8 + Tenda Obrolan sebagai foreground & monochrome.
+  adaptive_icon_background: "#1f5fa8"
   adaptive_icon_foreground: "assets/icon/icon_foreground.png"
+  adaptive_icon_monochrome: "assets/icon/icon_monochrome.png"

@@ -84,17 +84,38 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      'WargaFinance AI',
-                      style: WargaType.style(30, 800, 1.15),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Asisten Keuangan UMKM',
-                    style: WargaType.body.copyWith(color: Warna.inkMuted),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Image.asset(
+                        'assets/images/simbol-dua-warna-1024.png',
+                        width: 44,
+                        height: 44,
+                        excludeFromSemantics: true,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Semantics(
+                              header: true,
+                              child: Text(
+                                'WargaFinance AI',
+                                style: WargaType.style(28, 800, 1.15),
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Asisten Keuangan UMKM',
+                              style: WargaType.body.copyWith(
+                                color: Warna.inkMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 28),
 

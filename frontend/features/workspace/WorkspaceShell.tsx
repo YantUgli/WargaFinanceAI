@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useRef } from "react";
+import Image from "next/image";
 import ProfileMenu from "./ProfileMenu";
 import type { User } from "../chat/chatStore";
 import { formatShortDate } from "@/lib/format";
@@ -47,8 +48,19 @@ export default function WorkspaceShell({ user, isDemo, activeTab, onTabChange, o
     <div data-tab={activeTab} className="flex h-dvh flex-col overflow-hidden bg-surface text-ink">
       <header className="on-field relative z-30 shrink-0 bg-field text-on-accent">
         <div className="flex h-14 items-center gap-3 px-5 lg:h-16 lg:px-8">
-          <span className="whitespace-nowrap text-lg font-extrabold tracking-tight [font-variation-settings:'wdth'_112]">
-            WargaFinance <span className="font-semibold">AI</span>
+          <span className="inline-flex items-center gap-2.5 whitespace-nowrap text-lg font-extrabold tracking-tight [font-variation-settings:'wdth'_112]">
+            <Image
+              src="/brand/simbol-putih.svg"
+              alt=""
+              width={28}
+              height={28}
+              unoptimized
+              aria-hidden="true"
+              className="h-7 w-7 shrink-0"
+            />
+            <span>
+              WargaFinance <span className="font-semibold">AI</span>
+            </span>
           </span>
           <span className="whitespace-nowrap text-sm text-on-accent-muted">
             {formatShortDate(today)}

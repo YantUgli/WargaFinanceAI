@@ -127,14 +127,19 @@ class _SettingsSectionState extends State<SettingsSection> {
         const SectionTitle('Tentang Aplikasi'),
         Card(
           child: Column(
-            children: const [
+            children: [
               ListTile(
-                leading: Icon(Icons.info_outline),
-                title: Text('WargaFinance AI'),
-                subtitle: Text('Versi 1.0.0'),
+                leading: Image.asset(
+                  'assets/images/simbol-dua-warna-1024.png',
+                  width: 28,
+                  height: 28,
+                  excludeFromSemantics: true,
+                ),
+                title: const Text('WargaFinance AI'),
+                subtitle: const Text('Versi 1.0.0'),
               ),
-              Divider(indent: 16, endIndent: 16),
-              ListTile(
+              const Divider(indent: 16, endIndent: 16),
+              const ListTile(
                 leading: Icon(Icons.school_outlined),
                 title: Text('UAS Mobile Programming'),
                 subtitle: Text('Bryant Nanur — 04SIFP012'),
