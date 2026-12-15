@@ -7,7 +7,7 @@ import 'package:provider/provider.dart';
 import '../models/user.dart';
 import '../providers/auth_provider.dart';
 import '../services/feedback_service.dart';
-import '../utils/app_colors.dart';
+import '../theme/warga_theme.dart';
 
 // Layar Edit Profil — mengubah nama, nama usaha, dan FOTO PROFIL.
 // Foto profil memakai image_picker (multimedia: Image) yang mengambil gambar
@@ -69,7 +69,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         child: Wrap(
           children: [
             ListTile(
-              leading: const Icon(Icons.photo_library, color: AppColors.emerald),
+              leading: const Icon(Icons.photo_library_outlined),
               title: const Text('Pilih dari Galeri'),
               onTap: () {
                 Navigator.pop(ctx);
@@ -77,7 +77,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.camera_alt, color: AppColors.emerald),
+              leading: const Icon(Icons.photo_camera_outlined),
               title: const Text('Ambil Foto (Kamera)'),
               onTap: () {
                 Navigator.pop(ctx);
@@ -86,8 +86,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ),
             if (_photoPath != null)
               ListTile(
-                leading: const Icon(Icons.delete_outline, color: AppColors.red),
-                title: const Text('Hapus Foto'),
+                leading: const Icon(Icons.delete_outline, color: Warna.expense),
+                title: Text(
+                  'Hapus Foto',
+                  style: WargaType.body.copyWith(color: Warna.expense),
+                ),
                 onTap: () {
                   Navigator.pop(ctx);
                   setState(() => _photoPath = null);
@@ -134,11 +137,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final hasPhoto = _photoPath != null && File(_photoPath!).existsSync();
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Edit Profil'),
-        backgroundColor: AppColors.emerald,
-        foregroundColor: Colors.white,
-      ),
+      appBar: AppBar(title: const Text('Edit Profil')),
       body: Form(
         key: _formKey,
         child: ListView(
@@ -150,29 +149,26 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 children: [
                   CircleAvatar(
                     radius: 56,
-                    backgroundColor: AppColors.emerald.withValues(alpha: 0.12),
-                    backgroundImage:
-                        hasPhoto ? FileImage(File(_photoPath!)) : null,
+                    backgroundColor: Warna.paperSunk,
+                    backgroundImage: hasPhoto
+                        ? FileImage(File(_photoPath!))
+                        : null,
                     child: hasPhoto
                         ? null
-                        : const Icon(Icons.person,
-                            size: 60, color: AppColors.emerald),
+                        : const Icon(
+                            Icons.person_outline,
+                            size: 60,
+                            color: Warna.inkMuted,
+                          ),
                   ),
                   // Tombol kamera kecil di pojok.
                   Positioned(
                     right: 0,
                     bottom: 0,
-                    child: InkWell(
-                      onTap: _showPickerOptions,
-                      child: Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: const BoxDecoration(
-                          color: AppColors.emerald,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(Icons.camera_alt,
-                            color: Colors.white, size: 18),
-                      ),
+                    child: IconButton.filled(
+                      tooltip: 'Ganti foto profil',
+                      onPressed: _showPickerOptions,
+                      icon: const Icon(Icons.photo_camera_outlined, size: 20),
                     ),
                   ),
                 ],
@@ -190,11 +186,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             // Nama pemilik
             TextFormField(
               controller: _nameCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Nama',
-                prefixIcon: Icon(Icons.person_outline),
-                border: OutlineInputBorder(),
-              ),
+              style: WargaType.body,
+              decoration: const InputDecoration(labelText: 'Nama'),
               validator: (v) =>
                   (v == null || v.trim().isEmpty) ? 'Nama wajib diisi' : null,
             ),
@@ -203,32 +196,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             // Nama usaha
             TextFormField(
               controller: _shopCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Nama Usaha',
-                prefixIcon: Icon(Icons.storefront),
-                border: OutlineInputBorder(),
-              ),
+              style: WargaType.body,
+              decoration: const InputDecoration(labelText: 'Nama Usaha'),
             ),
             const SizedBox(height: 28),
 
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.emerald,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                ),
-                onPressed: _saving ? null : _save,
-                icon: _saving
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                            strokeWidth: 2, color: Colors.white),
-                      )
-                    : const Icon(Icons.save),
-                label: Text(_saving ? 'Menyimpan…' : 'Simpan Perubahan'),
-              ),
+            FilledButton(
+              onPressed: _saving ? null : _save,
+              child: Text(_saving ? 'Menyimpan…' : 'Simpan Perubahan'),
             ),
           ],
         ),

@@ -9,8 +9,10 @@ import '../providers/transaction_provider.dart';
 import '../services/ai_service.dart';
 import '../services/feedback_service.dart';
 import '../services/local_parser.dart';
-import '../utils/app_colors.dart';
+import '../theme/warga_theme.dart';
 import '../utils/formatter.dart';
+import '../widgets/amount.dart';
+import '../widgets/field_header.dart';
 
 // Pesan chat (model lokal layar ini).
 class _ChatMessage {
@@ -21,9 +23,16 @@ class _ChatMessage {
   _ChatMessage(this.text, this.fromUser, {this.trx, this.offline = false});
 }
 
-// Layar Chat AI — ketik transaksi pakai bahasa sehari-hari, lalu otomatis
-// dipilah & disimpan ke SQLite. Memakai backend Next.js (/api/chat) dengan
-// parser lokal sebagai cadangan saat offline.
+// Contoh cepat: chip hanya mengisi kolom ketik, tidak pernah langsung mencatat.
+const _suggestions = [
+  ('Penjualan', 'laku 12 porsi nasi goreng 240rb'),
+  ('Belanja stok', 'kulakan beras dan bumbu 180rb'),
+  ('Operasional', 'beli gas melon 22rb'),
+];
+
+// Layar Catat (Chat AI) — ketik transaksi pakai bahasa sehari-hari, lalu
+// otomatis dipilah & disimpan ke SQLite. Memakai backend Next.js (/api/chat)
+// dengan parser lokal sebagai cadangan saat offline.
 class ChatScreen extends StatefulWidget {
   const ChatScreen({super.key});
 
@@ -33,6 +42,7 @@ class ChatScreen extends StatefulWidget {
 
 class _ChatScreenState extends State<ChatScreen> {
   final _inputCtrl = TextEditingController();
+  final _inputFocus = FocusNode();
   final _scrollCtrl = ScrollController();
   final AiService _ai = AiService();
 
@@ -40,16 +50,24 @@ class _ChatScreenState extends State<ChatScreen> {
 
   final List<_ChatMessage> _messages = [
     _ChatMessage(
-      'Halo Juragan! 👋 Ceritakan transaksi hari ini, '
-      'misalnya "laku 12 porsi nasi goreng 240rb" atau "beli gas 22rb" — '
-      'nanti saya catat otomatis.',
+      'Halo Juragan! Ceritakan transaksi hari ini, '
+      'misalnya "laku 12 porsi nasi goreng 240rb" atau "beli gas 22rb". '
+      'Nanti saya catat otomatis.',
       false,
     ),
   ];
 
   @override
+  void initState() {
+    super.initState();
+    // Tombol kirim aktif/nonaktif mengikuti isi kolom ketik.
+    _inputCtrl.addListener(() => setState(() {}));
+  }
+
+  @override
   void dispose() {
     _inputCtrl.dispose();
+    _inputFocus.dispose();
     _scrollCtrl.dispose();
     super.dispose();
   }
@@ -92,23 +110,40 @@ class _ChatScreenState extends State<ChatScreen> {
     if (!mounted) return;
     setState(() {
       if (result.nominal <= 0) {
-        _messages.add(_ChatMessage(
-          'Hmm, saya belum menemukan nominal di pesan itu 🤔 '
-          'Coba sertakan angka, mis. "laku 12 porsi 240rb" atau "beli gas 22rb".',
-          false,
-          offline: offline,
-        ));
+        _messages.add(
+          _ChatMessage(
+            'Hmm, saya belum menemukan nominal di pesan itu. '
+            'Coba sertakan angka, mis. "laku 12 porsi 240rb" atau "beli gas 22rb".',
+            false,
+            offline: offline,
+          ),
+        );
       } else {
-        _messages.add(_ChatMessage(
-          _clean(result.reply),
-          false,
-          trx: savedTrx,
-          offline: offline,
-        ));
+        _messages.add(
+          _ChatMessage(
+            _clean(result.reply),
+            false,
+            trx: savedTrx,
+            offline: offline,
+          ),
+        );
       }
       _isSending = false;
     });
     _scrollToBottom();
+  }
+
+  // Chip contoh: isi kolom ketik lalu pilih nominalnya agar mudah diganti.
+  void _prefill(String text) {
+    _inputCtrl.text = text;
+    final match = RegExp(
+      r'\d+\s*(rb|ribu|k)?$',
+      caseSensitive: false,
+    ).firstMatch(text);
+    _inputCtrl.selection = match == null
+        ? TextSelection.collapsed(offset: text.length)
+        : TextSelection(baseOffset: match.start, extentOffset: text.length);
+    _inputFocus.requestFocus();
   }
 
   // Hilangkan penanda markdown sederhana (*) dari balasan AI.
@@ -117,11 +152,17 @@ class _ChatScreenState extends State<ChatScreen> {
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollCtrl.hasClients) {
-        _scrollCtrl.animateTo(
-          _scrollCtrl.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 250),
-          curve: Curves.easeOut,
-        );
+        final reduceMotion = MediaQuery.of(context).disableAnimations;
+        final end = _scrollCtrl.position.maxScrollExtent;
+        if (reduceMotion) {
+          _scrollCtrl.jumpTo(end);
+        } else {
+          _scrollCtrl.animateTo(
+            end,
+            duration: const Duration(milliseconds: 250),
+            curve: WargaTheme.easeOutQuint,
+          );
+        }
       }
     });
   }
@@ -129,204 +170,230 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Chat AI'),
-        backgroundColor: AppColors.emerald,
-        foregroundColor: Colors.white,
-      ),
       body: Column(
         children: [
+          const FieldHeader(
+            title: 'Catat',
+            subtitle: 'Ketik uang masuk atau keluar, seperti cerita ke teman.',
+          ),
           Expanded(
             child: ListView.builder(
               controller: _scrollCtrl,
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
               // +1 baris untuk indikator "mengetik" saat menunggu balasan.
               itemCount: _messages.length + (_isSending ? 1 : 0),
               itemBuilder: (context, i) {
-                if (i >= _messages.length) return _typingBubble();
-                return _bubble(_messages[i]);
+                if (i >= _messages.length) return _typing();
+                final msg = _messages[i];
+                return msg.fromUser ? _userBubble(msg) : _assistant(msg);
               },
             ),
           ),
-          _inputBar(),
+          _composer(),
         ],
       ),
     );
   }
 
-  // Gelembung pesan (kanan = pengguna, kiri = AI).
-  Widget _bubble(_ChatMessage msg) {
-    final isUser = msg.fromUser;
+  // Pesan pengguna: gelembung biru tua di kanan.
+  Widget _userBubble(_ChatMessage msg) {
     return Align(
-      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+      alignment: Alignment.centerRight,
       child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 4),
+        margin: const EdgeInsets.symmetric(vertical: 6),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         constraints: BoxConstraints(
-          maxWidth: MediaQuery.of(context).size.width * 0.78,
+          maxWidth: MediaQuery.of(context).size.width * 0.8,
         ),
         decoration: BoxDecoration(
-          color: isUser ? AppColors.emerald : AppColors.card(context),
-          borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(16),
-            topRight: const Radius.circular(16),
-            bottomLeft: Radius.circular(isUser ? 16 : 4),
-            bottomRight: Radius.circular(isUser ? 4 : 16),
+          color: context.warna.fieldDeep,
+          borderRadius: const BorderRadius.only(
+            topLeft: Radius.circular(16),
+            topRight: Radius.circular(16),
+            bottomLeft: Radius.circular(16),
+            bottomRight: Radius.circular(4),
           ),
-          border:
-              isUser ? null : Border.all(color: AppColors.cardBorder(context)),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              msg.text,
-              style: TextStyle(
-                  color: isUser ? Colors.white : AppColors.primaryText(context)),
-            ),
-            // Kartu transaksi yang baru tersimpan.
-            if (msg.trx != null) ...[
-              const SizedBox(height: 8),
-              _trxCard(msg.trx!),
-            ],
-            // Penanda mode offline.
-            if (msg.offline) ...[
-              const SizedBox(height: 6),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.cloud_off,
-                      size: 14, color: AppColors.subtleText(context)),
-                  const SizedBox(width: 4),
-                  Text('Dicatat offline',
-                      style: TextStyle(
-                          fontSize: 11, color: AppColors.subtleText(context))),
-                ],
-              ),
-            ],
-          ],
+        child: Text(
+          msg.text,
+          style: WargaType.body.copyWith(color: Warna.onField),
         ),
       ),
     );
   }
 
-  // Kartu ringkas transaksi yang tersimpan dari chat.
-  Widget _trxCard(TransactionModel trx) {
-    final income = trx.isIncome;
-    final color = income ? AppColors.emerald : AppColors.red;
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withValues(alpha: 0.25)),
-      ),
-      child: Row(
+  // Balasan asisten: teks langsung di atas kertas, lalu lembar struk bila ada.
+  Widget _assistant(_ChatMessage msg) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CircleAvatar(
-            radius: 18,
-            backgroundColor: color.withValues(alpha: 0.15),
-            child: Icon(Categories.icon(trx.category), color: color, size: 18),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          Text(msg.text, style: WargaType.body),
+          if (msg.trx != null) ...[
+            const SizedBox(height: 10),
+            _receipt(msg.trx!),
+          ],
+          // Penanda mode offline.
+          if (msg.offline) ...[
+            const SizedBox(height: 8),
+            Row(
               children: [
-                Text(
-                  trx.note.isEmpty ? Categories.label(trx.category) : trx.note,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                Text(
-                  '${Categories.label(trx.category)} • ${Formatter.tanggal(trx.date)}',
-                  style: TextStyle(
-                      fontSize: 11, color: AppColors.subtleText(context)),
-                ),
+                const Icon(Icons.cloud_off, size: 16, color: Warna.inkMuted),
+                const SizedBox(width: 6),
+                Text('Dicatat offline, tanpa AI', style: WargaType.meta),
               ],
             ),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            '${income ? '+' : '-'} ${Formatter.rupiah(trx.amount)}',
-            style: TextStyle(color: color, fontWeight: FontWeight.bold),
-          ),
+          ],
         ],
       ),
     );
   }
 
-  // Indikator "asisten sedang mengetik".
-  Widget _typingBubble() {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: AppColors.card(context),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.cardBorder(context)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(
-              width: 16,
-              height: 16,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            ),
-            const SizedBox(width: 10),
-            Text('Menganalisis…',
-                style: TextStyle(color: AppColors.subtleText(context))),
+  // Lembar struk: apa yang baru tercatat.
+  Widget _receipt(TransactionModel trx) {
+    final income = trx.isIncome;
+    final color = income ? Warna.income : Warna.expense;
+    return PaperSheet(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Tercatat di buku kas',
+            style: WargaType.label.copyWith(color: Warna.inkMuted),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Expanded(
+                child: Text(
+                  '${Categories.label(trx.category)} · ${income ? 'uang masuk' : 'uang keluar'}',
+                  style: WargaType.label.copyWith(color: color),
+                ),
+              ),
+              Amount(
+                income ? trx.amount : -trx.amount,
+                signed: true,
+                color: color,
+              ),
+            ],
+          ),
+          if (trx.note.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(trx.note, style: WargaType.body),
           ],
+          const SizedBox(height: 2),
+          Text(Formatter.tanggal(trx.date), style: WargaType.meta),
+        ],
+      ),
+    );
+  }
+
+  // Indikator "asisten sedang menganalisis".
+  Widget _typing() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          const SizedBox(
+            width: 16,
+            height: 16,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+          const SizedBox(width: 10),
+          Text('Menganalisis…', style: WargaType.meta),
+        ],
+      ),
+    );
+  }
+
+  // Chip contoh + kolom ketik berbentuk pil + tombol kirim.
+  Widget _composer() {
+    final canSend = _inputCtrl.text.trim().isNotEmpty && !_isSending;
+    final field = Theme.of(context).colorScheme.primary;
+    return Material(
+      color: Warna.paper,
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          border: Border(top: BorderSide(color: Warna.line)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(0, 10, 0, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                height: 40,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: _suggestions.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 8),
+                  itemBuilder: (_, i) {
+                    final (label, text) = _suggestions[i];
+                    return ActionChip(
+                      label: Text(label),
+                      labelStyle: WargaType.label,
+                      backgroundColor: Warna.sheet,
+                      side: const BorderSide(color: Warna.lineStrong),
+                      shape: const StadiumBorder(),
+                      tooltip: 'Isi contoh: $text',
+                      onPressed: () => _prefill(text),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 10),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _inputCtrl,
+                        focusNode: _inputFocus,
+                        textInputAction: TextInputAction.send,
+                        onSubmitted: (_) => _send(),
+                        style: WargaType.body,
+                        decoration: InputDecoration(
+                          hintText: 'Tulis transaksi…',
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 14,
+                          ),
+                          border: _pill(Warna.lineStrong, 1.5),
+                          enabledBorder: _pill(Warna.lineStrong, 1.5),
+                          focusedBorder: _pill(field, 2),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton.filled(
+                      onPressed: canSend ? _send : null,
+                      tooltip: 'Kirim',
+                      style: IconButton.styleFrom(
+                        minimumSize: const Size(48, 48),
+                        backgroundColor: field,
+                        foregroundColor: Warna.onField,
+                        disabledBackgroundColor: Warna.paperSunk,
+                        disabledForegroundColor: Warna.inkMuted,
+                      ),
+                      icon: const Icon(Icons.send),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  // Bilah input + tombol kirim.
-  Widget _inputBar() {
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
-        child: Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: _inputCtrl,
-                textInputAction: TextInputAction.send,
-                onSubmitted: (_) => _send(),
-                decoration: InputDecoration(
-                  hintText: 'Tulis transaksi…',
-                  filled: true,
-                  fillColor: AppColors.card(context),
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(24),
-                    borderSide: BorderSide(color: AppColors.cardBorder(context)),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(24),
-                    borderSide: BorderSide(color: AppColors.cardBorder(context)),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            FloatingActionButton(
-              mini: true,
-              backgroundColor: AppColors.emerald,
-              foregroundColor: Colors.white,
-              elevation: 0,
-              onPressed: _isSending ? null : _send,
-              child: const Icon(Icons.send),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  OutlineInputBorder _pill(Color c, double w) => OutlineInputBorder(
+    borderRadius: BorderRadius.circular(999),
+    borderSide: BorderSide(color: c, width: w),
+  );
 }

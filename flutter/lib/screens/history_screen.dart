@@ -3,7 +3,10 @@ import 'package:provider/provider.dart';
 
 import '../models/transaction.dart';
 import '../providers/transaction_provider.dart';
+import '../theme/warga_theme.dart';
 import '../utils/formatter.dart';
+import '../widgets/amount.dart';
+import '../widgets/field_header.dart';
 import '../widgets/transaction_form_sheet.dart';
 import '../widgets/transaction_tile.dart';
 
@@ -13,18 +16,14 @@ import '../widgets/transaction_tile.dart';
 class HistoryScreen extends StatelessWidget {
   const HistoryScreen({super.key});
 
-  static const _emerald = Color(0xFF059669);
-  static const _red = Color(0xFFDC2626);
-
   // Buka form tambah/edit sebagai modal bottom sheet.
-  Future<void> _openForm(BuildContext context, {TransactionModel? existing}) async {
+  Future<void> _openForm(
+    BuildContext context, {
+    TransactionModel? existing,
+  }) async {
     final saved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true, // agar bisa naik mengikuti keyboard
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
       builder: (_) => TransactionFormSheet(existing: existing),
     );
 
@@ -32,10 +31,11 @@ class HistoryScreen extends StatelessWidget {
     if (saved == true && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(existing == null
-              ? 'Transaksi berhasil ditambahkan'
-              : 'Transaksi berhasil diperbarui'),
-          backgroundColor: _emerald,
+          content: Text(
+            existing == null
+                ? 'Transaksi berhasil ditambahkan'
+                : 'Transaksi berhasil diperbarui',
+          ),
         ),
       );
     }
@@ -43,7 +43,10 @@ class HistoryScreen extends StatelessWidget {
 
   // Konfirmasi sebelum hapus menggunakan AlertDialog
   // (memenuhi salah satu komponen multimedia wajib: Alert Dialog).
-  Future<void> _confirmDelete(BuildContext context, TransactionModel trx) async {
+  Future<void> _confirmDelete(
+    BuildContext context,
+    TransactionModel trx,
+  ) async {
     final yes = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -55,10 +58,11 @@ class HistoryScreen extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
+            style: TextButton.styleFrom(foregroundColor: Warna.ink),
             child: const Text('Batal'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: _red),
+            style: FilledButton.styleFrom(backgroundColor: Warna.expense),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Hapus'),
           ),
@@ -69,12 +73,9 @@ class HistoryScreen extends StatelessWidget {
     if (yes == true && context.mounted) {
       await context.read<TransactionProvider>().deleteTransaction(trx.id!);
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Transaksi dihapus'),
-            backgroundColor: _red,
-          ),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Transaksi dihapus')));
       }
     }
   }
@@ -82,26 +83,19 @@ class HistoryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // Latar mengikuti tema (mendukung mode gelap dari Setting).
-      appBar: AppBar(
-        title: const Text('Riwayat Transaksi'),
-        backgroundColor: _emerald,
-        foregroundColor: Colors.white,
-      ),
       body: Consumer<TransactionProvider>(
         builder: (context, prov, _) {
-          if (prov.isLoading && prov.transactions.isEmpty) {
-            return const Center(child: CircularProgressIndicator());
-          }
           return Column(
             children: [
-              _summary(prov),
+              FieldHeader(title: 'Riwayat', child: _summary(prov)),
               Expanded(
-                child: prov.transactions.isEmpty
-                    ? _emptyState()
+                child: prov.isLoading && prov.transactions.isEmpty
+                    ? const Center(child: CircularProgressIndicator())
                     : RefreshIndicator(
                         onRefresh: prov.loadTransactions,
-                        child: _buildGroupedList(context, prov),
+                        child: prov.transactions.isEmpty
+                            ? _emptyState()
+                            : _buildGroupedList(context, prov),
                       ),
               ),
             ],
@@ -110,52 +104,46 @@ class HistoryScreen extends StatelessWidget {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openForm(context),
-        backgroundColor: _emerald,
-        foregroundColor: Colors.white,
         icon: const Icon(Icons.add),
         label: const Text('Tambah'),
       ),
     );
   }
 
-  // Kartu ringkasan: total pemasukan, pengeluaran, dan saldo.
+  // Ringkasan di field: uang masuk, uang keluar, dan saldo.
   Widget _summary(TransactionProvider prov) {
-    return Container(
-      margin: const EdgeInsets.all(12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [_emerald, Color(0xFF14B8A6)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+    Widget item(String label, double value, {bool signed = true}) {
+      return Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              style: WargaType.style(14, 400, 1.4, color: Warna.onFieldMuted),
+            ),
+            const SizedBox(height: 2),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Amount(
+                value,
+                size: AmountSize.note,
+                signed: signed,
+                color: Warna.onField,
+              ),
+            ),
+          ],
         ),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          _summaryItem('Pemasukan', prov.totalIncome),
-          _summaryItem('Pengeluaran', prov.totalExpense),
-          _summaryItem('Saldo', prov.balance),
-        ],
-      ),
-    );
-  }
+      );
+    }
 
-  Widget _summaryItem(String label, double value) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Row(
       children: [
-        Text(label, style: const TextStyle(color: Colors.white70, fontSize: 12)),
-        const SizedBox(height: 4),
-        Text(
-          Formatter.rupiah(value),
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-            fontSize: 14,
-          ),
-        ),
+        item('Uang masuk', prov.totalIncome),
+        const SizedBox(width: 12),
+        item('Uang keluar', -prov.totalExpense),
+        const SizedBox(width: 12),
+        item('Saldo', prov.balance, signed: false),
       ],
     );
   }
@@ -163,22 +151,19 @@ class HistoryScreen extends StatelessWidget {
   Widget _emptyState() {
     return ListView(
       // ListView agar tetap bisa di-pull-to-refresh walau kosong.
-      children: const [
-        SizedBox(height: 120),
-        Icon(Icons.receipt_long, size: 72, color: Colors.grey),
-        SizedBox(height: 12),
-        Center(
-          child: Text(
-            'Belum ada transaksi.\nTekan tombol "Tambah" untuk mulai mencatat.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.grey),
-          ),
+      padding: const EdgeInsets.fromLTRB(16, 32, 16, 16),
+      children: [
+        Text('Belum ada transaksi.', style: WargaType.titleSmall),
+        const SizedBox(height: 4),
+        Text(
+          'Tekan tombol "Tambah" untuk mulai mencatat, atau ketik di menu Catat.',
+          style: WargaType.meta,
         ),
       ],
     );
   }
 
-  // Daftar transaksi dikelompokkan per tanggal dengan header tanggal.
+  // Daftar transaksi dikelompokkan per tanggal, dengan total harian.
   Widget _buildGroupedList(BuildContext context, TransactionProvider prov) {
     final Map<String, List<TransactionModel>> grouped = {};
     for (final t in prov.transactions) {
@@ -187,29 +172,55 @@ class HistoryScreen extends StatelessWidget {
     final dates = grouped.keys.toList()..sort((a, b) => b.compareTo(a));
 
     return ListView.builder(
-      padding: const EdgeInsets.only(bottom: 90, top: 4),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
       itemCount: dates.length,
       itemBuilder: (context, i) {
         final date = dates[i];
         final items = grouped[date]!;
+        final dayTotal = items.fold<double>(
+          0,
+          (s, t) => s + (t.isIncome ? t.amount : -t.amount),
+        );
         return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-              child: Text(
-                Formatter.hari(date),
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: Colors.grey[700],
-                ),
+              padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        Formatter.hari(date),
+                        style: WargaType.bodyStrong,
+                      ),
+                    ),
+                  ),
+                  Amount(
+                    dayTotal,
+                    size: AmountSize.note,
+                    signed: true,
+                    color: dayTotal < 0
+                        ? Warna.expense
+                        : (dayTotal > 0 ? Warna.income : Warna.inkMuted),
+                  ),
+                ],
               ),
             ),
-            ...items.map((t) => TransactionTile(
-                  trx: t,
-                  onTap: () => _openForm(context, existing: t),
-                  onDelete: () => _confirmDelete(context, t),
-                )),
+            LedgerSheet(
+              children: [
+                for (final t in items)
+                  TransactionTile(
+                    trx: t,
+                    showDate: false,
+                    onTap: () => _openForm(context, existing: t),
+                    onDelete: () => _confirmDelete(context, t),
+                  ),
+              ],
+            ),
           ],
         );
       },

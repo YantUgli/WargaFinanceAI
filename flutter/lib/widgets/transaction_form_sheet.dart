@@ -6,6 +6,8 @@ import '../models/categories.dart';
 import '../models/transaction.dart';
 import '../providers/transaction_provider.dart';
 import '../services/feedback_service.dart';
+import '../theme/warga_theme.dart';
+import '../utils/formatter.dart';
 
 // Form tambah/edit transaksi berupa modal bottom sheet.
 // - Jika [existing] = null  -> mode TAMBAH (Create)
@@ -35,10 +37,13 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
     final e = widget.existing;
     _type = e?.type ?? TransactionModel.typeIncome;
     _category = e?.category ?? Categories.income.first;
-    _amountCtrl =
-        TextEditingController(text: e != null ? e.amount.toStringAsFixed(0) : '');
+    _amountCtrl = TextEditingController(
+      text: e != null ? e.amount.toStringAsFixed(0) : '',
+    );
     _noteCtrl = TextEditingController(text: e?.note ?? '');
-    _date = e != null ? (DateTime.tryParse(e.date) ?? DateTime.now()) : DateTime.now();
+    _date = e != null
+        ? (DateTime.tryParse(e.date) ?? DateTime.now())
+        : DateTime.now();
   }
 
   @override
@@ -49,8 +54,9 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
   }
 
   // Pilihan kategori menyesuaikan tipe yang sedang dipilih.
-  List<String> get _categoryOptions =>
-      _type == TransactionModel.typeIncome ? Categories.income : Categories.expense;
+  List<String> get _categoryOptions => _type == TransactionModel.typeIncome
+      ? Categories.income
+      : Categories.expense;
 
   void _onTypeChanged(String type) {
     setState(() {
@@ -82,7 +88,9 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
       id: widget.existing?.id,
       type: _type,
       // Bersihkan titik pemisah ribuan sebelum di-parse.
-      amount: double.parse(_amountCtrl.text.replaceAll('.', '').replaceAll(',', '')),
+      amount: double.parse(
+        _amountCtrl.text.replaceAll('.', '').replaceAll(',', ''),
+      ),
       category: _category,
       note: _noteCtrl.text.trim(),
       date: _dateToIso(_date),
@@ -102,47 +110,42 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
 
   @override
   Widget build(BuildContext context) {
-    const emerald = Color(0xFF059669);
     // Padding bawah mengikuti tinggi keyboard agar field tidak tertutup.
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    final income = _type == TransactionModel.typeIncome;
+    final moneyColor = income ? Warna.income : Warna.expense;
+    final moneyTint = income ? Warna.incomeTint : Warna.expenseTint;
 
-    return Padding(
-      padding: EdgeInsets.fromLTRB(20, 16, 20, bottomInset + 20),
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(20, 0, 20, bottomInset + 20),
       child: Form(
         key: _formKey,
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                margin: const EdgeInsets.only(bottom: 16),
-                decoration: BoxDecoration(
-                  color: Colors.grey[300],
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
             Text(
               _isEdit ? 'Edit Transaksi' : 'Tambah Transaksi',
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              style: WargaType.title,
             ),
             const SizedBox(height: 16),
 
-            // Pemilih tipe: Pemasukan / Pengeluaran
+            // Pemilih tipe: uang masuk / uang keluar (tanda, kata, dan warna bersama)
             SegmentedButton<String>(
+              style: SegmentedButton.styleFrom(
+                selectedBackgroundColor: moneyTint,
+                selectedForegroundColor: moneyColor,
+              ),
               segments: const [
                 ButtonSegment(
                   value: TransactionModel.typeIncome,
-                  label: Text('Pemasukan'),
-                  icon: Icon(Icons.arrow_downward),
+                  label: Text('Uang masuk'),
+                  icon: Icon(Icons.add),
                 ),
                 ButtonSegment(
                   value: TransactionModel.typeExpense,
-                  label: Text('Pengeluaran'),
-                  icon: Icon(Icons.arrow_upward),
+                  label: Text('Uang keluar'),
+                  icon: Icon(Icons.remove),
                 ),
               ],
               selected: {_type},
@@ -155,10 +158,10 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
               controller: _amountCtrl,
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              style: WargaType.amountNote,
               decoration: const InputDecoration(
-                labelText: 'Nominal (Rp)',
+                labelText: 'Nominal',
                 prefixText: 'Rp ',
-                border: OutlineInputBorder(),
               ),
               validator: (v) {
                 if (v == null || v.trim().isEmpty) return 'Nominal wajib diisi';
@@ -171,22 +174,19 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
 
             // Kategori (menyesuaikan tipe)
             DropdownButtonFormField<String>(
+              key: ValueKey(_type),
               initialValue: _category,
-              decoration: const InputDecoration(
-                labelText: 'Kategori',
-                border: OutlineInputBorder(),
-              ),
+              decoration: const InputDecoration(labelText: 'Kategori'),
+              style: WargaType.body,
+              dropdownColor: Warna.sheet,
+              borderRadius: BorderRadius.circular(WargaTheme.radiusControl),
               items: _categoryOptions
-                  .map((c) => DropdownMenuItem(
-                        value: c,
-                        child: Row(
-                          children: [
-                            Icon(Categories.icon(c), size: 18),
-                            const SizedBox(width: 8),
-                            Text(Categories.label(c)),
-                          ],
-                        ),
-                      ))
+                  .map(
+                    (c) => DropdownMenuItem(
+                      value: c,
+                      child: Text(Categories.label(c)),
+                    ),
+                  )
                   .toList(),
               onChanged: (v) => setState(() => _category = v!),
             ),
@@ -195,10 +195,10 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
             // Catatan / deskripsi
             TextFormField(
               controller: _noteCtrl,
+              style: WargaType.body,
               decoration: const InputDecoration(
                 labelText: 'Catatan',
                 hintText: 'mis. Penjualan 12 porsi nasi goreng',
-                border: OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 16),
@@ -206,34 +206,24 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
             // Tanggal
             InkWell(
               onTap: _pickDate,
+              borderRadius: BorderRadius.circular(WargaTheme.radiusControl),
               child: InputDecorator(
                 decoration: const InputDecoration(
                   labelText: 'Tanggal',
-                  border: OutlineInputBorder(),
+                  suffixIcon: Icon(Icons.calendar_today_outlined),
                 ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.calendar_today, size: 18),
-                    const SizedBox(width: 8),
-                    Text(_dateToIso(_date)),
-                  ],
+                child: Text(
+                  Formatter.tanggal(_dateToIso(_date)),
+                  style: WargaType.body,
                 ),
               ),
             ),
             const SizedBox(height: 24),
 
             // Tombol simpan
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: emerald,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                ),
-                onPressed: _save,
-                icon: const Icon(Icons.save),
-                label: Text(_isEdit ? 'Simpan Perubahan' : 'Simpan Transaksi'),
-              ),
+            FilledButton(
+              onPressed: _save,
+              child: Text(_isEdit ? 'Simpan Perubahan' : 'Simpan Transaksi'),
             ),
           ],
         ),

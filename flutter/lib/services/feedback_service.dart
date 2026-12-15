@@ -3,7 +3,7 @@ import 'package:fluttertoast/fluttertoast.dart';
 import 'package:flutter/material.dart';
 
 import '../models/transaction.dart';
-import '../utils/app_colors.dart';
+import '../theme/warga_theme.dart';
 import '../utils/formatter.dart';
 
 // Service pusat untuk umpan balik multimedia saat transaksi tersimpan:
@@ -33,12 +33,12 @@ class FeedbackService {
   // merah untuk pengeluaran).
   void showSavedToast(TransactionModel trx) {
     final income = trx.isIncome;
-    final label = income ? 'Pemasukan' : 'Pengeluaran';
+    final label = income ? 'Uang masuk +' : 'Uang keluar −';
     Fluttertoast.showToast(
-      msg: '✅ $label ${Formatter.rupiah(trx.amount)} tersimpan',
+      msg: '$label${Formatter.rupiah(trx.amount)} tersimpan',
       toastLength: Toast.LENGTH_SHORT,
       gravity: ToastGravity.BOTTOM,
-      backgroundColor: income ? AppColors.emerald : AppColors.red,
+      backgroundColor: income ? Warna.income : Warna.expense,
       textColor: Colors.white,
       fontSize: 14,
     );
@@ -57,7 +57,7 @@ class FeedbackService {
       msg: message,
       toastLength: Toast.LENGTH_SHORT,
       gravity: ToastGravity.BOTTOM,
-      backgroundColor: AppColors.emerald,
+      backgroundColor: Warna.ink,
       textColor: Colors.white,
       fontSize: 14,
     );

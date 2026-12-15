@@ -10,7 +10,7 @@ import 'providers/transaction_provider.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 import 'services/db_service.dart';
-import 'utils/app_colors.dart';
+import 'theme/warga_theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -43,39 +43,22 @@ class MyApp extends StatelessWidget {
       providers: [
         // Status login pengguna (sesi dipulihkan dari prefs bila ada).
         ChangeNotifierProvider(
-          create: (_) =>
-              AuthProvider(prefs: prefs, initialUser: initialUser),
+          create: (_) => AuthProvider(prefs: prefs, initialUser: initialUser),
         ),
-        // Pengaturan aplikasi (BASE_URL, target, tema) — tersimpan permanen.
+        // Pengaturan aplikasi (BASE_URL, target) — tersimpan permanen.
         ChangeNotifierProvider(create: (_) => SettingsProvider(prefs)),
         // Data transaksi (langsung dimuat dari SQLite saat dibuat).
         ChangeNotifierProvider(
           create: (_) => TransactionProvider()..loadTransactions(),
         ),
       ],
-      // Tema mengikuti pengaturan mode gelap/terang.
-      child: Consumer<SettingsProvider>(
-        builder: (context, settings, _) {
-          return MaterialApp(
-            title: 'WargaFinance AI',
-            debugShowCheckedModeBanner: false,
-            themeMode: settings.themeMode,
-            theme: ThemeData(
-              colorScheme:
-                  ColorScheme.fromSeed(seedColor: AppColors.emerald),
-              scaffoldBackgroundColor: AppColors.bg,
-              useMaterial3: true,
-            ),
-            darkTheme: ThemeData(
-              colorScheme: ColorScheme.fromSeed(
-                seedColor: AppColors.emerald,
-                brightness: Brightness.dark,
-              ),
-              useMaterial3: true,
-            ),
-            home: const AuthGate(),
-          );
-        },
+      // Tema "Warna Uang", selalu terang (warung selalu terang; lihat DESIGN.md).
+      child: MaterialApp(
+        title: 'WargaFinance AI',
+        debugShowCheckedModeBanner: false,
+        theme: WargaTheme.base,
+        themeMode: ThemeMode.light,
+        home: const AuthGate(),
       ),
     );
   }
