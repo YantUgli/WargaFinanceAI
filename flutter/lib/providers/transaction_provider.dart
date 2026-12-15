@@ -33,10 +33,11 @@ class TransactionProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  // CREATE
-  Future<void> addTransaction(TransactionModel trx) async {
-    await _db.insertTransaction(trx);
+  // CREATE: mengembalikan id baris baru (dipakai chat untuk Ubah/Batalkan).
+  Future<int> addTransaction(TransactionModel trx) async {
+    final id = await _db.insertTransaction(trx);
     await loadTransactions();
+    return id;
   }
 
   // UPDATE

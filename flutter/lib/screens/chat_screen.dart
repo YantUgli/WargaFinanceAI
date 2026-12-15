@@ -7,20 +7,39 @@ import '../models/transaction.dart';
 import '../providers/settings_provider.dart';
 import '../providers/transaction_provider.dart';
 import '../services/ai_service.dart';
+import '../services/confidence.dart';
 import '../services/feedback_service.dart';
 import '../services/local_parser.dart';
 import '../theme/warga_theme.dart';
 import '../utils/formatter.dart';
 import '../widgets/amount.dart';
 import '../widgets/field_header.dart';
+import '../widgets/transaction_form_sheet.dart';
+
+// Keadaan kartu transaksi di dalam chat.
+enum _TrxState {
+  saved, // sudah di buku kas (bisa Ubah / Batalkan)
+  draft, // belum disimpan, menunggu "Simpan"
+  cancelled, // dibatalkan setelah tersimpan
+  discarded, // draf dibuang
+}
 
 // Pesan chat (model lokal layar ini).
 class _ChatMessage {
   final String text;
   final bool fromUser; // true = pengguna, false = asisten AI
-  final TransactionModel? trx; // kartu transaksi (bila ada yang tersimpan)
+  TransactionModel? trx; // kartu transaksi (bila ada)
   final bool offline; // ditandai bila hasil dari parser lokal
-  _ChatMessage(this.text, this.fromUser, {this.trx, this.offline = false});
+  _TrxState state;
+  DraftReason? reason; // alasan perlu dicek (hanya saat draf)
+  _ChatMessage(
+    this.text,
+    this.fromUser, {
+    this.trx,
+    this.offline = false,
+    this.state = _TrxState.saved,
+    this.reason,
+  });
 }
 
 // Contoh cepat: chip hanya mengisi kolom ketik, tidak pernah langsung mencatat.
@@ -98,13 +117,24 @@ class _ChatScreenState extends State<ChatScreen> {
       offline = true;
     }
 
-    // Simpan transaksi bila nominal terdeteksi.
-    TransactionModel? savedTrx;
+    // Simpan transaksi bila nominal terdeteksi. Hasil yang kurang yakin
+    // (parser cadangan / nominal mencolok) jadi draf: belum masuk SQLite.
+    TransactionModel? trx;
+    DraftReason? reason;
     if (result.nominal > 0) {
-      savedTrx = result.toTransaction();
-      await txProv.addTransaction(savedTrx);
-      // Umpan balik multimedia: suara "sukses" + toast.
-      await FeedbackService.instance.transactionSaved(savedTrx);
+      trx = result.toTransaction();
+      reason = draftReason(
+        fromFallback: offline || result.fromFallback,
+        amount: trx.amount,
+        type: trx.type,
+        existing: txProv.transactions,
+      );
+      if (reason == null) {
+        final id = await txProv.addTransaction(trx);
+        trx = trx.copyWith(id: id);
+        // Umpan balik multimedia: suara "sukses" + toast.
+        await FeedbackService.instance.transactionSaved(trx);
+      }
     }
 
     if (!mounted) return;
@@ -121,16 +151,116 @@ class _ChatScreenState extends State<ChatScreen> {
       } else {
         _messages.add(
           _ChatMessage(
-            _clean(result.reply),
+            reason == null
+                ? _clean(result.reply)
+                : 'Saya sudah baca catatan Anda, tapi belum disimpan. Cek dulu ya.',
             false,
-            trx: savedTrx,
+            trx: trx,
             offline: offline,
+            state: reason == null ? _TrxState.saved : _TrxState.draft,
+            reason: reason,
           ),
         );
       }
       _isSending = false;
     });
     _scrollToBottom();
+  }
+
+  // Cari catatan di buku kas (SQLite) menurut id; null bila sudah dihapus.
+  TransactionModel? _live(TransactionModel? trx) {
+    if (trx?.id == null) return null;
+    final list = context.read<TransactionProvider>().transactions;
+    for (final t in list) {
+      if (t.id == trx!.id) return t;
+    }
+    return null;
+  }
+
+  TransactionModel _withoutId(TransactionModel t) => TransactionModel(
+    type: t.type,
+    amount: t.amount,
+    category: t.category,
+    note: t.note,
+    date: t.date,
+  );
+
+  // Masukkan draf ke buku kas (dengan isi terbaru bila sudah diubah).
+  Future<void> _commitDraft(_ChatMessage msg, TransactionModel draft) async {
+    final id = await context.read<TransactionProvider>().addTransaction(
+      _withoutId(draft),
+    );
+    if (!mounted) return;
+    setState(() {
+      msg.trx = draft.copyWith(id: id);
+      msg.state = _TrxState.saved;
+      msg.reason = null;
+    });
+  }
+
+  Future<void> _saveDraft(_ChatMessage msg) async {
+    final draft = msg.trx!;
+    await _commitDraft(msg, draft);
+    if (mounted) await FeedbackService.instance.transactionSaved(msg.trx!);
+  }
+
+  // Ubah draf: form menyerahkan hasilnya ke sini, lalu langsung disimpan.
+  Future<void> _editDraft(_ChatMessage msg) async {
+    await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => TransactionFormSheet(
+        existing: msg.trx,
+        onSubmit: (edited) => _commitDraft(msg, edited),
+      ),
+    );
+  }
+
+  void _discardDraft(_ChatMessage msg) =>
+      setState(() => msg.state = _TrxState.discarded);
+
+  void _restoreDraft(_ChatMessage msg) =>
+      setState(() => msg.state = _TrxState.draft);
+
+  // Ubah catatan yang sudah tersimpan.
+  Future<void> _editSaved(_ChatMessage msg) async {
+    final live = _live(msg.trx);
+    if (live == null) return;
+    final changed = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => TransactionFormSheet(existing: live),
+    );
+    if (changed == true && mounted) {
+      final fresh = _live(msg.trx);
+      if (fresh != null) setState(() => msg.trx = fresh);
+    }
+  }
+
+  // Batalkan catatan yang sudah tersimpan (hapus dari buku kas).
+  Future<void> _cancelSaved(_ChatMessage msg) async {
+    final live = _live(msg.trx);
+    if (live == null) return;
+    await context.read<TransactionProvider>().deleteTransaction(live.id!);
+    if (!mounted) return;
+    setState(() {
+      msg.trx = live;
+      msg.state = _TrxState.cancelled;
+    });
+  }
+
+  // Urungkan pembatalan: catat lagi (id baru dari SQLite).
+  Future<void> _undoCancel(_ChatMessage msg) async {
+    final trx = msg.trx;
+    if (trx == null) return;
+    final id = await context.read<TransactionProvider>().addTransaction(
+      _withoutId(trx),
+    );
+    if (!mounted) return;
+    setState(() {
+      msg.trx = trx.copyWith(id: id);
+      msg.state = _TrxState.saved;
+    });
   }
 
   // Chip contoh: isi kolom ketik lalu pilih nominalnya agar mudah diganti.
@@ -169,6 +299,8 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Pantau buku kas supaya kartu mengikuti perubahan (ubah/hapus).
+    context.watch<TransactionProvider>();
     return Scaffold(
       body: Column(
         children: [
@@ -232,10 +364,10 @@ class _ChatScreenState extends State<ChatScreen> {
           Text(msg.text, style: WargaType.body),
           if (msg.trx != null) ...[
             const SizedBox(height: 10),
-            _receipt(msg.trx!),
+            _receipt(msg),
           ],
           // Penanda mode offline.
-          if (msg.offline) ...[
+          if (msg.offline && msg.state == _TrxState.saved) ...[
             const SizedBox(height: 8),
             Row(
               children: [
@@ -250,8 +382,69 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
-  // Lembar struk: apa yang baru tercatat.
-  Widget _receipt(TransactionModel trx) {
+  // Lembar struk: apa yang baru tercatat (atau draf yang menunggu Simpan).
+  Widget _receipt(_ChatMessage msg) {
+    final snapshot = msg.trx!;
+
+    // Draf dibuang / catatan dibatalkan: tampil dicoret dengan tombol Urungkan.
+    if (msg.state == _TrxState.discarded || msg.state == _TrxState.cancelled) {
+      final discarded = msg.state == _TrxState.discarded;
+      return PaperSheet(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    discarded
+                        ? 'Tidak disimpan, tidak masuk buku kas'
+                        : 'Dibatalkan, tidak masuk buku kas',
+                    style: WargaType.label.copyWith(color: Warna.expense),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () =>
+                      discarded ? _restoreDraft(msg) : _undoCancel(msg),
+                  child: const Text('Urungkan'),
+                ),
+              ],
+            ),
+            Text(
+              '${snapshot.note} · ${Formatter.rupiah(snapshot.amount)}',
+              style: WargaType.body.copyWith(
+                color: Warna.inkMuted,
+                decoration: TextDecoration.lineThrough,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final isDraft = msg.state == _TrxState.draft;
+    final trx = isDraft ? snapshot : _live(snapshot);
+
+    // Catatan sudah dihapus dari tempat lain (mis. layar Riwayat).
+    if (trx == null) {
+      return PaperSheet(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '${snapshot.note} · ${Formatter.rupiah(snapshot.amount)}',
+              style: WargaType.body.copyWith(
+                color: Warna.inkMuted,
+                decoration: TextDecoration.lineThrough,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text('Sudah dihapus dari buku kas.', style: WargaType.meta),
+          ],
+        ),
+      );
+    }
+
     final income = trx.isIncome;
     final color = income ? Warna.income : Warna.expense;
     return PaperSheet(
@@ -259,9 +452,15 @@ class _ChatScreenState extends State<ChatScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Tercatat di buku kas',
-            style: WargaType.label.copyWith(color: Warna.inkMuted),
+            isDraft ? 'Belum disimpan, cek dulu' : 'Tercatat di buku kas',
+            style: WargaType.label.copyWith(
+              color: isDraft ? Warna.ink : Warna.inkMuted,
+            ),
           ),
+          if (isDraft && msg.reason != null) ...[
+            const SizedBox(height: 2),
+            Text(_reasonCopy(msg.reason!), style: WargaType.meta),
+          ],
           const SizedBox(height: 8),
           Row(
             crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -286,10 +485,42 @@ class _ChatScreenState extends State<ChatScreen> {
           ],
           const SizedBox(height: 2),
           Text(Formatter.tanggal(trx.date), style: WargaType.meta),
+          const Divider(height: 16),
+          Align(
+            alignment: Alignment.centerRight,
+            child: Wrap(
+              spacing: 4,
+              children: [
+                if (isDraft)
+                  FilledButton(
+                    onPressed: () => _saveDraft(msg),
+                    child: const Text('Simpan'),
+                  ),
+                TextButton(
+                  onPressed: () =>
+                      isDraft ? _editDraft(msg) : _editSaved(msg),
+                  child: const Text('Ubah'),
+                ),
+                TextButton(
+                  style: TextButton.styleFrom(foregroundColor: Warna.expense),
+                  onPressed: () =>
+                      isDraft ? _discardDraft(msg) : _cancelSaved(msg),
+                  child: Text(isDraft ? 'Buang' : 'Batalkan'),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
+
+  String _reasonCopy(DraftReason r) => switch (r) {
+    DraftReason.offline =>
+      'Hasil ini dibaca tanpa bantuan asisten, jadi bisa kurang tepat.',
+    DraftReason.outlier =>
+      'Jumlahnya jauh lebih besar dari biasanya. Pastikan tidak salah ketik.',
+  };
 
   // Indikator "asisten sedang menganalisis".
   Widget _typing() {

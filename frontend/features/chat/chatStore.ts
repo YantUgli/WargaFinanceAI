@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { LedgerEntry, normalizeEntry } from "@/lib/ledger";
+import type { DraftReason } from "@/lib/confidence";
 import { userKey, isDemoAccount, migrateLegacyData, readJSON } from "@/lib/userStorage";
 import { localISODate, shiftDays } from "@/lib/period";
 
@@ -21,8 +22,14 @@ export interface ChatMessage {
   time: string;
   /** Snapshot of the transaction this reply recorded (kept for undo) */
   tx?: Transaction;
-  /** "cancelled" once the owner pressed Batalkan on the receipt */
-  txStatus?: "recorded" | "cancelled";
+  /**
+   * "recorded": in the ledger. "cancelled": owner pressed Batalkan.
+   * "draft": low-confidence result waiting for Simpan, NOT in the ledger yet.
+   * "discarded": a draft the owner chose not to save.
+   */
+  txStatus?: "recorded" | "cancelled" | "draft" | "discarded";
+  /** Why a draft needs a check (only set while txStatus is "draft") */
+  draftReason?: DraftReason;
 }
 
 const DEFAULT_TARGET = 350000; // Standard daily net target Rp 350,000
@@ -252,15 +259,18 @@ export const useChatStore = () => {
     emit();
   };
 
+  // Builds a record without storing it (used for drafts that are not in the ledger yet)
+  const buildTransaction = (deskripsi: string, nominal: number, tipe: "pemasukan" | "pengeluaran", kategori: string, tanggal?: string): Transaction => ({
+    id: newId("tx-"),
+    deskripsi,
+    nominal,
+    tipe,
+    kategori,
+    tanggal: tanggal || localISODate()
+  });
+
   const addTransaction = (deskripsi: string, nominal: number, tipe: "pemasukan" | "pengeluaran", kategori: string, tanggal?: string) => {
-    const newTx: Transaction = {
-      id: newId("tx-"),
-      deskripsi,
-      nominal,
-      tipe,
-      kategori,
-      tanggal: tanggal || localISODate()
-    };
+    const newTx = buildTransaction(deskripsi, nominal, tipe, kategori, tanggal);
     globalState.transactions = [newTx, ...globalState.transactions];
     persistLedger();
     emit();
@@ -300,6 +310,23 @@ export const useChatStore = () => {
     return updated;
   };
 
+  // Simpan on a draft: puts it in the ledger (with the owner's edits, if any)
+  const confirmDraft = (messageId: string, patch: Partial<Omit<Transaction, "id">> = {}) => {
+    const msg = globalState.chatMessages.find((m) => m.id === messageId);
+    if (!msg?.tx || msg.txStatus !== "draft") return null;
+    const saved: Transaction = { ...msg.tx, ...patch, id: msg.tx.id };
+    if (!globalState.transactions.some((t) => t.id === saved.id)) {
+      globalState.transactions = [saved, ...globalState.transactions];
+    }
+    globalState.chatMessages = globalState.chatMessages.map((m) =>
+      m.id === messageId ? { ...m, tx: saved, txStatus: "recorded", draftReason: undefined } : m
+    );
+    persistLedger();
+    persistChat();
+    emit();
+    return saved;
+  };
+
   const appendChatMessage = (msg: Omit<ChatMessage, "id">) => {
     const full: ChatMessage = { ...msg, id: newId("msg-") };
     globalState.chatMessages = [...globalState.chatMessages, full];
@@ -333,6 +360,8 @@ export const useChatStore = () => {
     logoutUser,
     setTargetLaba,
     addTransaction,
+    buildTransaction,
+    confirmDraft,
     deleteTransaction,
     restoreTransaction,
     updateTransaction,

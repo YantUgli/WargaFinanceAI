@@ -6,12 +6,17 @@ import { resolveEntryDate, resolveLocalDate } from "@/lib/serverDate";
 let warnedMissingKey = false;
 
 // Never let a reply claim something was recorded when no amount was found
-function withAmountGuard<T extends { nominal?: unknown; reply?: unknown }>(result: T): T {
+// Also tags where the result came from ("ai" or "fallback") so clients can
+// ask the owner to confirm low-confidence entries; existing fields stay as they were.
+function withAmountGuard<T extends { nominal?: unknown; reply?: unknown }>(
+  result: T,
+  source: "ai" | "fallback"
+): T & { source: "ai" | "fallback" } {
   const nominal = Number(result.nominal);
   if (!Number.isFinite(nominal) || nominal <= 0) {
-    return { ...result, nominal: 0, reply: ASK_AMOUNT_REPLY };
+    return { ...result, nominal: 0, reply: ASK_AMOUNT_REPLY, source };
   }
-  return result;
+  return { ...result, source };
 }
 
 export async function POST(request: Request) {
@@ -35,7 +40,7 @@ export async function POST(request: Request) {
         warnedMissingKey = true;
         console.warn("WargaFinance AI: GEMINI_API_KEY is not set; using the local fallback parser.");
       }
-      return NextResponse.json(withAmountGuard(fallbackLocalParser(message, todayDate)));
+      return NextResponse.json(withAmountGuard(fallbackLocalParser(message, todayDate), "fallback"));
     }
 
     try {
@@ -101,7 +106,7 @@ Format JSON yang diharapkan:
       try {
         const result = JSON.parse(cleaned);
         // Keep the model's date only when the owner named a day; otherwise file it under today
-        return NextResponse.json(withAmountGuard({ ...result, tanggal: resolveEntryDate(result?.tanggal, message, todayDate) }));
+        return NextResponse.json(withAmountGuard({ ...result, tanggal: resolveEntryDate(result?.tanggal, message, todayDate) }, "ai"));
       } catch (parseErr) {
         console.error("JSON parse failed. Raw text:", responseText);
         // Fallback to local parser inside response if Gemini output is messy
@@ -109,7 +114,7 @@ Format JSON yang diharapkan:
         return NextResponse.json(withAmountGuard({
           ...parsed,
           reply: `Berhasil dicatat! ${parsed.reply}`
-        }));
+        }, "fallback"));
       }
 
     } catch (apiErr: any) {
@@ -119,7 +124,7 @@ Format JSON yang diharapkan:
       } else {
         console.warn("WargaFinance AI Info: Transisi mesin cerdas lokal offline.", apiErr?.message || apiErr);
       }
-      return NextResponse.json(withAmountGuard(fallbackLocalParser(message, todayDate)));
+      return NextResponse.json(withAmountGuard(fallbackLocalParser(message, todayDate), "fallback"));
     }
 
   } catch (err: any) {

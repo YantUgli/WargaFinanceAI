@@ -14,7 +14,11 @@ import '../utils/formatter.dart';
 // - Jika [existing] terisi   -> mode EDIT  (Update)
 class TransactionFormSheet extends StatefulWidget {
   final TransactionModel? existing;
-  const TransactionFormSheet({super.key, this.existing});
+
+  // Bila diisi, form tidak menyimpan sendiri ke provider; hasil ketikan
+  // diserahkan ke pemanggil (dipakai untuk mengubah draf dari chat).
+  final Future<void> Function(TransactionModel trx)? onSubmit;
+  const TransactionFormSheet({super.key, this.existing, this.onSubmit});
 
   @override
   State<TransactionFormSheet> createState() => _TransactionFormSheetState();
@@ -97,7 +101,9 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
     );
 
     final prov = context.read<TransactionProvider>();
-    if (_isEdit) {
+    if (widget.onSubmit != null) {
+      await widget.onSubmit!(trx);
+    } else if (_isEdit) {
       await prov.updateTransaction(trx);
     } else {
       await prov.addTransaction(trx);
