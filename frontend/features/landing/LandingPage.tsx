@@ -3,7 +3,7 @@
 // Logged-out landing page. It opens on the HPP quiz from the Belajar module
 // (a stacked sum on the Rp5.000 brown field), then walks through the three
 // workspace tabs in their own denomination colours.
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, X } from "lucide-react";
@@ -224,8 +224,39 @@ function HppQuiz() {
   );
 }
 
+// Height of the phone action bar plus a little air, in px
+const ACTION_BAR_CLEARANCE = 96;
+
 export default function LandingPage() {
   const router = useRouter();
+  // The phone action bar waits until the quiz has scrolled clear of it, so it
+  // never covers an answer or a focused control in the hero
+  const heroEndRef = useRef<HTMLDivElement>(null);
+  const [heroPassed, setHeroPassed] = useState(false);
+
+  // A scroll listener rather than an IntersectionObserver: a long jump (scrollTo,
+  // a fling, Home/End) can carry the marker across the band without the observer
+  // ever seeing it intersect, which left the bar in the wrong state.
+  useEffect(() => {
+    const marker = heroEndRef.current;
+    if (!marker) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      setHeroPassed(marker.getBoundingClientRect().top < window.innerHeight - ACTION_BAR_CLEARANCE);
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, []);
   const { loginUser } = useChatStore();
 
   // Signs in to the demo account; the home page then shows the workspace
@@ -239,7 +270,7 @@ export default function LandingPage() {
   };
 
   return (
-    <div className="flex min-h-dvh flex-col bg-surface pb-24 text-ink lg:pb-0">
+    <div className="landing-root flex min-h-dvh flex-col bg-surface pb-24 text-ink lg:pb-0">
       <header className={`${container} flex h-16 items-center gap-8 lg:h-[72px]`}>
         <span className="flex shrink-0 flex-col leading-tight">
           <span className="whitespace-nowrap text-lg font-extrabold tracking-tight [font-variation-settings:'wdth'_112] lg:text-xl">
@@ -277,6 +308,7 @@ export default function LandingPage() {
 
       <main className="flex flex-col">
         <HppQuiz />
+        <div ref={heroEndRef} aria-hidden="true" />
 
         {/* The offer, right under the sum */}
         <section aria-labelledby="offer-title" className={`${container} grid gap-8 py-10 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-x-24 lg:py-9`}>
@@ -527,7 +559,11 @@ export default function LandingPage() {
       </footer>
 
       {/* Phones: the main action stays in thumb reach */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface-raised px-5 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 lg:hidden">
+      <div
+        className={`fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface-raised px-5 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 motion-safe:transition-[transform,visibility] motion-safe:duration-300 motion-safe:ease-[var(--ease-out-quint)] lg:hidden ${
+          heroPassed ? "visible translate-y-0" : "invisible translate-y-full"
+        }`}
+      >
         <Link href="/register" className={`${primaryButton} w-full`}>
           Daftar gratis
         </Link>

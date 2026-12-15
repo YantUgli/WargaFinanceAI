@@ -136,6 +136,13 @@
     outline-color: var(--color-on-accent);
   }
 
+  /* Landing on phones: scrolling to a focused control stops above the fixed action bar */
+  @media (max-width: 63.999rem) {
+    html:has(.landing-root) {
+      scroll-padding-bottom: 6rem;
+    }
+  }
+
   input::placeholder,
   textarea::placeholder {
     color: var(--color-ink-muted);
