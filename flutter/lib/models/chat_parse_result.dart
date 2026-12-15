@@ -54,7 +54,9 @@ class ChatParseResult {
         ? TransactionModel.typeIncome
         : TransactionModel.typeExpense;
     final validCats = isIncome ? Categories.income : Categories.expense;
-    final cat = validCats.contains(kategori) ? kategori : 'lain_lain';
+    // Like the web's sanitizeDraft: a legacy "prive" expense is personal spending.
+    final raw = (!isIncome && kategori == 'prive') ? 'pribadi' : kategori;
+    final cat = validCats.contains(raw) ? raw : 'lain_lain';
 
     return TransactionModel(
       type: type,
