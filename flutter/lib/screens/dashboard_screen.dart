@@ -180,6 +180,8 @@ class DashboardScreen extends StatelessWidget {
                 Expanded(
                   child: Text(
                     Categories.label(entries[i].key),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: WargaType.label,
                   ),
                 ),

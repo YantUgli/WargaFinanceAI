@@ -182,6 +182,7 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
             DropdownButtonFormField<String>(
               key: ValueKey(_type),
               initialValue: _category,
+              isExpanded: true,
               decoration: const InputDecoration(labelText: 'Kategori'),
               style: WargaType.body,
               dropdownColor: Warna.sheet,
@@ -190,7 +191,10 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
                   .map(
                     (c) => DropdownMenuItem(
                       value: c,
-                      child: Text(Categories.label(c)),
+                      child: Text(
+                        Categories.label(c),
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   )
                   .toList(),

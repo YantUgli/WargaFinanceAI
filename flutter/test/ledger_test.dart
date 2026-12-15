@@ -70,6 +70,29 @@ void main() {
     test('modal_masuk has the web label', () {
       expect(Categories.label('modal_masuk'), 'Suntikan Dana Modal');
     });
+
+    test('every label equals the web CATEGORY_LABELS', () {
+      // Copy of CATEGORY_LABELS in frontend/lib/ledger.ts. Update both together.
+      const webLabels = {
+        'penjualan': 'Penjualan Barang',
+        'keuntungan': 'Keuntungan Tambahan',
+        'modal_masuk': 'Suntikan Dana Modal',
+        'prive': 'Ambil Pribadi (Prive)',
+        'bahan_baku': 'Bahan Baku Kulakan',
+        'operasional': 'Biaya Operasional',
+        'pribadi': 'Pengeluaran Pribadi',
+        'kerugian': 'Kerugian Barang',
+        'lain_lain': 'Lain-Lain Usaha',
+      };
+      expect(Categories.labels, webLabels);
+      for (final e in webLabels.entries) {
+        expect(Categories.label(e.key), e.value);
+      }
+      for (final k in [...Categories.income, ...Categories.expense]) {
+        expect(webLabels.containsKey(k), isTrue);
+      }
+      expect(Categories.label('unknown_key'), 'unknown_key');
+    });
   });
 
   group('ChatParseResult.toTransaction', () {
