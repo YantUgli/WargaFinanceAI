@@ -2,221 +2,213 @@
   {
     "id": "lit-dasar",
     "title": "Literasi Keuangan Dasar UMKM",
-    "badgeName": "Pahlawan Finansial",
-    "duration": "10 Menit",
-    "description": "Kuasai seni mematikan kesalahan #1 warung: mencampur kas rumah tangga dan modal usaha. Melalui materi ini, Anda akan dibimbing cara mengambil gaji diri sendiri dari warung secara sehat akuntansi.",
-    "shortDescription": "Cara memisahkan keuangan rumah tangga dan modal usaha warung agar tidak bocor halus.",
+    "badgeName": "Warung Rapi",
+    "duration": "5 Menit",
+    "description": "Hindari kesalahan nomor 1 di warung: uang rumah dan uang dagangan tercampur. Di sini Anda belajar cara mengambil gaji untuk diri sendiri dari warung dengan cara yang rapi dan aman.",
+    "shortDescription": "Cara memisahkan uang rumah tangga dari modal warung supaya uang tidak bocor sedikit-sedikit.",
     "difficulty": "Pemula",
     "targetCapaian": [
-      "Mampu melarang kebocoran modal untuk kebutuhan dapur pribadi keluarga.",
-      "Menerapkan regulasi dompet akun kasir secara terpisah.",
-      "Menetapkan batas realistis untuk penggajian pemilik usaha (Prive)."
+      "Bisa menahan modal usaha agar tidak terpakai untuk belanja dapur rumah.",
+      "Memakai dompet warung dan dompet pribadi yang terpisah.",
+      "Menetapkan batas wajar gaji untuk diri sendiri (prive: uang pribadi yang diambil dari warung)."
     ],
     "learningPath": [
-      "Pengenalan Pemisahan Modul Kas",
-      "Prinsip Dompet Terpisah Mutlak",
-      "Aturan Gaji Pemilik Usaha (Prive)",
-      "Latihan Studi Kasus Sapi Perah (Kuis)"
+      "Kenapa uang warung dan uang rumah dipisah",
+      "Dua dompet, tidak dicampur",
+      "Aturan gaji untuk diri sendiri (prive)",
+      "Latihan: minyak goreng dari rak jualan"
     ],
     "subMateris": [
       {
-        "title": "Pemisahan Mutlak Uang Kas",
-        "shortIntro": "Mengapa warung kelontong yang ramai bisa tiba-tiba kehabisan modal kulakan?",
-        "body": "Banyak pemilik usaha bangkrut bukan karena dagangannya sepi, tapi karena kas usaha terpakai untuk konsumsi pribadi tanpa pembukuan. Aturan dasarnya: \n\n1. Atur 'Gaji Tetap' bulanan atau harian untuk diri Anda sendiri. Ambil nominal wajar sesuai keuntungan warung.\n2. Miliki dompet fisik atau rekening terpisah secara mutlak. Jangan pernah gunakan dompet jualan untuk membayar uang jajan anak atau belanja sayur rumah tangga.\n3. Catat seketika setiap transaksi kecil! Di WargaFinance, Anda tinggal ketik chat dan biarkan asisten AI memilahnya."
+        "title": "Dua dompet, tidak dicampur",
+        "shortIntro": "Kenapa warung kelontong yang ramai bisa tiba-tiba kehabisan modal kulakan?",
+        "body": "Banyak warung kehabisan modal bukan karena sepi pembeli, tapi karena uang dagangan terpakai untuk keperluan pribadi tanpa dicatat. Aturan dasarnya: \n\n1. Tentukan 'gaji' bulanan atau harian untuk diri Anda sendiri. Ambil jumlah yang wajar sesuai untung warung.\n2. Siapkan dompet atau rekening yang terpisah. Jangan pakai uang jualan untuk uang jajan anak atau belanja sayur di rumah.\n3. Catat setiap pengeluaran kecil saat itu juga. Di WargaFinance, Anda tinggal ketik seperti chat, lalu asisten memilahkannya."
       },
       {
-        "title": "Peraturan 'Gaji Diri Sendiri' (Prive)",
-        "shortIntro": "Bagaimana cara menarik uang secara aman tanpa menjarah modal usaha?",
-        "body": "Jika Anda melayani pembeli, Anda adalah 'karyawan' di bisnis Anda sendiri.\n\n• Misalkan keuntungan bersih bulanan warung Anda rata-rata Rp 4.000.000.\n• Tetapkan gaji Anda sebesar Rp 2.500.000 per bulan (atau Rp 80.000 per hari).\n• Biarkan sisa Rp 1.500.000 mengendap sebagai modal cadangan ekspansi.\n• Apabila terpaksa mengambil beras jualan untuk dimasak di rumah, WAJIB dicatatkan sebagai transaksi 'Pribadi' alias penarikan pribadi senilai harga modal."
+        "title": "Gaji untuk diri sendiri (prive)",
+        "shortIntro": "Bagaimana cara mengambil uang dari warung tanpa mengambil modal usaha seenaknya?",
+        "body": "Kalau Anda sendiri yang melayani pembeli, anggap Anda 'karyawan' di warung sendiri. Uang pribadi yang Anda ambil dari warung disebut prive.\n\n• Misalnya untung bersih warung Anda rata-rata Rp 4.000.000 sebulan.\n• Tetapkan gaji Anda Rp 2.500.000 per bulan (sekitar Rp 80.000 per hari).\n• Sisanya, Rp 1.500.000, disisihkan sebagai tabungan modal.\n• Kalau terpaksa mengambil beras jualan untuk dimasak di rumah, catat sebagai 'Pribadi' sebesar harga modalnya."
       }
     ],
-    "youtubeId": "7yW_GD-RoZY?si=0uqUR_W_cYPmOqaM",
-    "youtubeTitle": "Cara Mengelola & Pisahkan Keuangan Pribadi dan Bisnis",
+    "youtubeId": "7yW_GD-RoZY",
+    "youtubeTitle": "Cara Mengelola & Mengatur Keuangan untuk Pemula (Satu Persen)",
     "practiceScenario": {
       "title": "Praktik Kasus: Minyak Goreng Rumah Tangga",
-      "instructions": "Bayangkan Anda pemilik warung sembako. Dapur rumah Anda kehabisan minyak goreng, lalu Anda mengambil 1 botol minyak goreng dari laci rak jualan Anda.",
-      "question": "Apa tindakan pembukuan yang paling sehat secara hukum ekonomi dasar?",
+      "instructions": "Bayangkan Anda pemilik warung sembako. Minyak goreng di dapur rumah habis, lalu Anda mengambil 1 botol dari rak jualan.",
+      "question": "Apa cara mencatat yang paling rapi dan aman untuk pembukuan?",
       "options": [
-        "Membiarkannya saja karena toh warung itu milik Anda sendiri tanpa perlu repot mencatat",
-        "Mencatat pengeluaran barang sebagai transaksi pribadi (prive) atau membayar langsung uang tunai senilai harga modal ke laci kas",
-        "Membukukannya langsung sebagai pengeluaran biaya bahan baku toko"
+        "Dibiarkan saja karena warung itu milik sendiri, tidak perlu repot mencatat",
+        "Dicatat sebagai pengeluaran pribadi (prive), atau bayar tunai ke laci sebesar harga modalnya",
+        "Dicatat sebagai biaya bahan baku warung"
       ],
       "correctIndex": 1,
-      "explanation": "Tepat sekali! Mengambil barang jualan untuk konsumsi pribadi wajib dibukukan sebagai 'pribadi' atau dibayar tunai. Dengan begini, modal usaha Anda tidak bocor halus."
+      "explanation": "Tepat! Barang jualan yang dipakai di rumah harus dicatat sebagai 'pribadi' atau dibayar tunai ke laci. Dengan begitu modal warung tidak bocor sedikit-sedikit."
     }
   },
   {
     "id": "harga-jual",
     "title": "Penetapan Harga Jual & HPP",
-    "badgeName": "Ahli HPP",
-    "duration": "15 Menit",
-    "description": "Pelajari rumus menghitung HPP agar tidak lagi merugi gara-gara salah tebak harga jualan. Pahami perbedaan mendasar antara Margin dan Markup agar persentase keuntungan warung tetap terjaga.",
-    "shortDescription": "Pahami cara menghitung Harga Pokok Penjualan agar penentuan harga jualan selalu memberikan untung.",
+    "badgeName": "Jago Hitung Harga",
+    "duration": "5 Menit",
+    "description": "Pelajari cara menghitung HPP (modal per porsi) supaya tidak rugi gara-gara salah tebak harga jual. Pahami juga beda untung dari harga jual dan untung dari harga beli.",
+    "shortDescription": "Cara menghitung HPP (modal per porsi) supaya harga jual selalu memberi untung.",
     "difficulty": "Pemula",
     "targetCapaian": [
-      "Menentukan komponen HPP (Harga Pokok Penjualan) secara holistik.",
-      "Mengalkulasi biaya tersembunyi seperti gas, bumbu, plastik pembungkus.",
-      "Mengerti perbedaan margin keuntungan versus markup harga modal."
+      "Menghitung semua biaya yang masuk ke HPP (modal per porsi).",
+      "Menghitung biaya yang sering terlupa, seperti gas, bumbu, dan plastik pembungkus.",
+      "Mengerti beda untung dari harga jual (margin) dengan untung dari harga beli (markup)."
     ],
     "learningPath": [
-      "Memahami Komponen Dasar HPP",
-      "Kalkulasi Biaya Variabel & Tetap",
-      "Rumus Margin keuntungan yang Ideal",
-      "Kuis Menghitung Keripik Singkong"
+      "Apa saja yang masuk ke HPP",
+      "Biaya yang naik-turun dan biaya tetap tiap bulan",
+      "Rumus harga jual dari target untung",
+      "Latihan: keripik singkong"
     ],
     "subMateris": [
       {
-        "title": "Menghitung HPP (Harga Pokok Penjualan)",
-        "shortIntro": "Banyak pedagang lupa menghitung biaya gas, minyak, dan upah tenaga kerja.",
-        "body": "HPP bukan sekadar harga beli bahan utama baku jualan.\n\nHuruf rahasianya adalah menjumlahkan seluruh biaya variabel real:\n• Harga beli bahan baku (beras, ayam, cabai)\n• Kemasan (plastik, styrofoam, karet)\n• Konsumsi penunjang (tabung gas elpiji, minyak goreng, garam, listrik)\n• Upah pekerja per porsi jika Anda dibantu asisten.\n\nContoh: Total pembuatan 1 porsi Nasi Goreng adalah Rp 7.500 setelah segala bumbu dan gas dihitung teliti."
+        "title": "Menghitung HPP (modal per porsi)",
+        "shortIntro": "Banyak pedagang lupa menghitung biaya gas, minyak, dan upah pekerja.",
+        "body": "HPP (Harga Pokok Penjualan) adalah semua modal yang keluar untuk membuat satu porsi. HPP bukan cuma harga beli bahan utama.\n\nCaranya: jumlahkan semua biaya per porsi:\n• Harga beli bahan (beras, ayam, cabai)\n• Kemasan (plastik, styrofoam, karet)\n• Pendukung (gas elpiji, minyak goreng, garam, listrik)\n• Upah pekerja per porsi, kalau Anda dibantu orang lain\n\nContoh: modal 1 porsi nasi goreng ternyata Rp 7.500 setelah bumbu dan gas ikut dihitung."
       },
       {
-        "title": "Margin vs Markup Keuntungan",
-        "shortIntro": "Margin dihitung dari persentase harga jual, sedangkan markup dihitung dari harga beli.",
-        "body": "Rumus Margin Keuntungan kotor yang dianjurkan perbankan:\n\n• Harga Jual = HPP / (1 - Target Margin)\n• Jika HPP nasi goreng Rp 8.050 dan Anda mengincar Margin keuntungan bersih sebesar 40% (0.4):\n• Harga Jual = Rp 8.000 / (1 - 0.4) = Rp 8.000 / 0.6 = Rp 13.333.\n• Anda bisa membulatkannya menjadi Rp 13.500 atau Rp 14.000.\n• Jika Anda sekadar menambahkan Rp 3.000 langsung (Markup), potensi untung Anda sering tergerus fluktuasi harga komoditas pasar."
+        "title": "Untung dari harga jual vs untung dari harga beli",
+        "shortIntro": "Margin dihitung dari harga jual, sedangkan markup dihitung dari harga beli.",
+        "body": "Rumus untuk menentukan harga jual dari target untung (margin):\n\n• Harga Jual = HPP / (1 - target margin)\n• Misalnya HPP nasi goreng Rp 8.000 dan Anda ingin untung 40% dari harga jual (0,4). Angka ini untung kotor, belum dikurangi sewa, listrik, dan gaji.\n• Harga Jual = Rp 8.000 / (1 - 0,4) = Rp 8.000 / 0,6 = Rp 13.333.\n• Anda bisa membulatkannya menjadi Rp 13.500 atau Rp 14.000.\n• Kalau hanya menambah Rp 3.000 dari harga beli (markup), untung Anda sering tergerus saat harga bahan di pasar naik-turun."
       }
     ],
-    "youtubeId": "H-DeO-hnyTc?si=wl3efQjM40-QFQxv",
-    "youtubeTitle": "Cara Menghitung HPP & Menentukan Harga Jual Produk UMKM",
     "practiceScenario": {
       "title": "Praktik Kasus: Keripik Singkong Renyah",
-      "instructions": "HPP per bungkus keripik Anda adalah Rp 6.000. Anda menetapkan harga jual di toko sebesar Rp 10.000.",
-      "question": "Berapa persentase Margin Keuntungan kotor dari harga jual tersebut?",
+      "instructions": "HPP (modal) per bungkus keripik Anda Rp 6.000. Anda menjual di toko seharga Rp 10.000.",
+      "question": "Berapa persen untung kotor dari harga jual tersebut?",
       "options": [
-        "100% dari modal dasar",
-        "40% dari harga jual produk",
-        "60% dari harga kulakan awal"
+        "100% dari modal",
+        "40% dari harga jual",
+        "60% dari harga kulakan"
       ],
       "correctIndex": 1,
-      "explanation": "Benar! Profit Anda adalah Rp 4.000 (Rp 10.000 - Rp 6.000). Margin dihitung dari: Profit / Harga Jual = 4.000 / 10.000 = 40%."
+      "explanation": "Benar! Untung Anda Rp 4.000 (Rp 10.000 - Rp 6.000). Untung dari harga jual dihitung: untung / harga jual = 4.000 / 10.000 = 40%."
     }
   },
   {
     "id": "legalisasi",
-    "title": "Legalisasi Usaha & Akses Kredit",
-    "badgeName": "UMKM Halal",
-    "duration": "12 Menit",
-    "description": "Cara praktis membuat NIB gratis dan mengurus sertifikasi halal untuk melipatgandakan kepercayaan konsumen. Temukan juga taktik jitu mengajukan Kredit Usaha Rakyat (KUR) bank berbunga bersubsidi.",
-    "shortDescription": "Panduan menerbitkan NIB (Nomor Induk Berusaha) gratis lewat HP dan cara mendapat modal perbankan.",
+    "title": "Izin Usaha dan Pinjaman Modal",
+    "badgeName": "Paham Izin Usaha",
+    "duration": "5 Menit",
+    "description": "Cara membuat NIB lewat HP dan gambaran mengurus sertifikat halal lewat program pemerintah. Ada juga pengenalan Kredit Usaha Rakyat (KUR) untuk pinjaman modal.",
+    "shortDescription": "Panduan membuat NIB (Nomor Induk Berusaha) lewat HP dan gambaran cara mendapat pinjaman modal.",
     "difficulty": "Menengah",
     "targetCapaian": [
-      "Membuat akun OSS secara terdaftar di Kementerian Koperasi dan UMKM.",
-      "Mengurus Surat Sertifikasi Halal gratis lewat skema program SEHATI.",
-      "Mempersiapkan rincian berkas finansial sehat untuk pinjaman KUR bank mikro."
+      "Membuat akun OSS di oss.go.id.",
+      "Tahu cara mendaftar sertifikat halal lewat program SEHATI, dan syarat yang perlu dicek.",
+      "Menyiapkan catatan keuangan yang rapi untuk mengajukan KUR."
     ],
     "learningPath": [
-      "Persiapan Data Legalitas Usaha",
-      "Penerbitan Nomor Induk Berusaha (NIB)",
-      "Sertifikasi Halal Mandiri (Self-Declare)",
-      "Kuis Mengurus Legalitas Mandiri"
+      "Menyiapkan data usaha",
+      "Membuat NIB (Nomor Induk Berusaha)",
+      "Sertifikat halal lewat self-declare (pernyataan sendiri)",
+      "Latihan: mengurus izin tanpa calo"
     ],
     "subMateris": [
       {
-        "title": "Nomor Induk Berusaha (NIB) Instan",
-        "shortIntro": "Tahukah Anda bahwa membuat izin usaha resmi itu gratis dan bisa dilakukan via handphone?",
-        "body": "Sejak era OSS (Online Single Submission), setiap pemilik warung bisa mendaftarkan NIB (Nomor Induk Berusaha) hanya dalam 15 menit melalui situs oss.go.id.\n\nKeuntungan memiliki NIB:\n1. Diakui sebagai usaha legal terdaftar di Kementerian Koperasi & UMKM.\n2. Syarat utama mengajukan pinjaman Kredit Usaha Rakyat (KUR) bank dengan bunga bersubsidi hanya 6% setahun.\n3. Membuka peluang terpilih menerima bantuan alat perkakas gratis dari dinas provinsi lokal."
+        "title": "Nomor Induk Berusaha (NIB)",
+        "shortIntro": "Tahukah Anda, membuat NIB lewat HP itu tidak dipungut biaya?",
+        "body": "NIB (Nomor Induk Berusaha) didaftarkan lewat sistem OSS di oss.go.id, yang dikelola pemerintah (Kementerian Investasi/BKPM). Pendaftaran NIB tidak dipungut biaya, dan prosesnya biasanya cepat. Cukup siapkan data diri dan data usaha.\n\nManfaat punya NIB:\n1. Usaha Anda tercatat resmi di pemerintah.\n2. Bank biasanya meminta bukti usaha saat mengajukan pinjaman seperti KUR, dan NIB membantu di sini. KUR adalah pinjaman bersubsidi dari pemerintah lewat bank. Per 2026 bunganya sekitar 6% setahun, tapi bisa berubah dan syaratnya berbeda tiap bank, jadi tanyakan ke bank penyalur KUR."
       },
       {
-        "title": "Sertifikat Halal Mandiri Gratis (Self-Declare)",
-        "shortIntro": "Konsumen modern lebih merasa tenang berbelanja di warung berlabel halal resmi.",
-        "body": "Pemerintah menyediakan program SEHATI (Sertifikasi Halal Gratis) untuk pelaku UMKM kuliner skala mikro.\n\nLangkahnya mudah:\n• Pastikan bahan utama Anda beli dari produsen yang sudah bersertifikat halal (misalnya tepung terigu bermerek, daging segar berlogo halal dari RPU resmi).\n• Daftar online melalui portal sehati.halal.go.id.\n• Pendamping halal setempat akan datang memverifikasi proses higienis dapur Anda tanpa memungut bayaran sepeser pun."
+        "title": "Sertifikat halal lewat self-declare",
+        "shortIntro": "Pembeli lebih tenang berbelanja di tempat yang produknya bersertifikat halal.",
+        "body": "Pemerintah punya program SEHATI (Sertifikasi Halal Gratis) untuk pelaku usaha mikro dan kecil. Kuotanya terbatas tiap tahun, dan syaratnya ketat.\n\nGambaran langkahnya:\n• Siapkan NIB dan pastikan produk Anda termasuk yang boleh memakai self-declare: bahan sudah pasti halal dan proses pembuatannya sederhana.\n• Beli bahan dari produsen yang sudah bersertifikat halal (misalnya tepung bermerek, daging dari rumah potong yang resmi).\n• Daftar lewat ptsp.halal.go.id. Pendamping proses produk halal akan memeriksa proses di dapur Anda.\n\nSebelum mendaftar, cek dulu di bpjph.halal.go.id apakah jenis usaha dan produk Anda memenuhi syarat tahun ini. Biaya pendaftaran program SEHATI tidak dipungut. Kalau ada yang meminta bayaran atas nama program ini, tanyakan dulu ke BPJPH."
       }
     ],
-    "youtubeId": "O9h7y_oW_T8",
-    "youtubeTitle": "Tips Sukses & Cara Urus Legalitas UMKM Paling Mudah",
     "practiceScenario": {
-      "title": "Praktik Kasus: Mengurus Legalitas Tanpa Calo",
-      "instructions": "Seorang calo datang menawarkan pembuatan NIB kilat seharga Rp 500.000 kepada Anda dengan janji manis persetujuan instan.",
-      "question": "Apa respon terbaik Anda menyikapi tawaran ini?",
+      "title": "Praktik Kasus: Mengurus Izin Tanpa Calo",
+      "instructions": "Seorang calo menawarkan pembuatan NIB kilat seharga Rp 500.000 dan berjanji langsung disetujui.",
+      "question": "Apa respons terbaik Anda?",
       "options": [
-        "Membayar Rp 500.000 demi kepraktisan karena mendaftar sendiri disangka sangat berbelit-belit",
-        "Menolak dengan sopan, lalu membuka situs resmi oss.go.id di HP untuk mendaftar izin NIB secara mandiri & gratis tanpa biaya",
-        "Mengabaikan izin legalitas selamanya karena warung kecil tidak membutuhkan izin hukum"
+        "Membayar Rp 500.000 demi praktis karena mendaftar sendiri disangka rumit",
+        "Menolak dengan sopan, lalu membuka situs resmi oss.go.id di HP untuk mendaftar NIB sendiri tanpa biaya",
+        "Tidak mengurus izin sama sekali karena warung kecil tidak perlu izin"
       ],
       "correctIndex": 1,
-      "explanation": "Luar biasa cerdas! Pembuatan NIB di portal OSS pemerintah dijamin 100% gratis tanpa pungutan apapun. Hindari calo demi menghemat modal berharga warung Anda."
+      "explanation": "Tepat! Pendaftaran NIB lewat portal OSS pemerintah tidak dipungut biaya, jadi tidak perlu membayar calo. Uang itu lebih baik jadi modal warung."
     }
   },
   {
     "id": "cash-flow",
-    "title": "Manajemen Arus Kas (Cash Flow)",
-    "badgeName": "Raja Cashflow",
-    "duration": "10 Menit",
-    "description": "Ketahui cara memutar kas kasir agar tidak terjebak dalam krisis uang tunai mendadak. Atur batas aman utang pelanggan / kas bon jualan agar likuiditas usaha tidak terganggu.",
-    "shortDescription": "Trik mengendalikan peredaran uang kas fisik agar kasir toko tidak pernah kosong pas belanja logistik.",
+    "title": "Mengatur Uang Masuk dan Keluar",
+    "badgeName": "Kas Aman",
+    "duration": "4 Menit",
+    "description": "Atur uang di laci supaya tidak mendadak kosong saat harus kulakan. Pelajari cara membatasi bon pelanggan supaya uang tunai tetap ada.",
+    "shortDescription": "Cara menjaga uang tunai di laci supaya tidak kosong saat belanja kulakan.",
     "difficulty": "Menengah",
     "targetCapaian": [
-      "Mengontrol keseimbangan perputaran kas riil di toko harian.",
-      "Menerapkan diskon/insentif pembayaran tunai atau digital QRIS.",
-      "Mengontrol piutang dan menekan risiko kas bon mandek pembeli."
+      "Menjaga uang tunai di laci cukup untuk kulakan tiap hari.",
+      "Menawarkan potongan harga kecil untuk pembayaran tunai atau QRIS.",
+      "Mengatur bon pelanggan dan mengurangi bon yang tidak dibayar-bayar."
     ],
     "learningPath": [
-      "Konsep Uang Tunai adalah Raja",
-      "Mengurangi Kebocoran Kas Bon Sembako",
-      "Penerimaan Pembayaran Non-Tunai QRIS",
-      "Kuis Menyelamatkan Likuiditas Toko"
+      "Kenapa uang tunai paling penting",
+      "Mengurangi bon sembako yang macet",
+      "Menerima pembayaran QRIS",
+      "Latihan: menjaga uang di laci"
     ],
     "subMateris": [
       {
-        "title": "Aturan Likuiditas Kas Toko",
-        "shortIntro": "Aset menumpuk di inventori gudang tapi laci kasir kosong melompong?",
-        "body": "Ada istilah legendaris: 'Cash is King' (Uang tunai adalah raja). Usaha Anda boleh jadi membukukan untung besar di atas kertas, tapi jika seluruh uang tertimbun dalam bentuk piutang utang pelanggan atau tumpukan barang dagangan yang belum laku, Anda terancam gagal bayar tagihan.\n\nTaktik amannya:\n• Kurangi porsi toleransi utang pelanggan lama secara bertahap.\n• Sediakan opsi pembayaran digital (QRIS) agar uang langsung ditransfer masuk rekening tabungan seketika tanpa risiko dicuri asisten."
+        "title": "Cukup uang tunai untuk kulakan",
+        "shortIntro": "Barang menumpuk di rak tapi laci kosong melompong?",
+        "body": "Ada pepatah: \"uang tunai paling penting\". Di atas kertas warung Anda bisa untung besar. Tapi kalau uangnya tertahan di stok barang yang belum laku dan di bon pelanggan, Anda bisa tidak sanggup bayar tagihan.\n\nCara amannya:\n• Kurangi bon pelanggan lama sedikit demi sedikit.\n• Sediakan pembayaran QRIS supaya uang langsung masuk ke rekening dan lebih kecil kemungkinan terselip atau salah kembalian."
       }
     ],
-    "youtubeId": "p-3S1B5qU9g",
-    "youtubeTitle": "Mengatur Cash Flow Keuangan UMKM Agar Putaran Kas Selalu Sehat",
     "practiceScenario": {
-      "title": "Praktik Kasus: Pelanggan Senang Utang",
-      "instructions": "Seorang pembeli langganan ingin membawa sembako senilai Rp 150.000 dengan sistem bon bayar bulan depan, padahal laci kasir Anda sedang menipis untuk modal kulakan besok pagi.",
+      "title": "Praktik Kasus: Pelanggan Senang Bon",
+      "instructions": "Pembeli langganan ingin membawa sembako Rp 150.000 dengan bon, bayar bulan depan. Padahal uang di laci menipis untuk kulakan besok pagi.",
       "question": "Bagaimana cara menyikapi bon ini?",
       "options": [
-        "Memberikan bon demi menjaga perasaan agar pelanggan tidak kecewa dan kabur",
-        "Menolak secara ramah dengan alasan kas sedang dialokasikan penuh untuk kulakan esok subuh, atau batasi bon maksimal Rp 30.000 saja",
-        "Menutup warung lebih cepat agar terhindar dari pelanggan yang berniat utang"
+        "Memberi bon supaya pelanggan tidak kecewa dan pindah warung",
+        "Menolak dengan ramah karena uang laci untuk kulakan besok, atau batasi bon sampai jumlah kecil (misalnya Rp 30.000)",
+        "Menutup warung lebih awal supaya tidak bertemu pelanggan yang mau ngebon"
       ],
       "correctIndex": 1,
-      "explanation": "Hebat! Manajemen kas harus tegas. Melarang atau membatasi nominal bon adalah cara utama menyelamatkan likuiditas usaha mikro dari risiko kebangkrutan tersembunyi."
+      "explanation": "Betul! Uang laci harus dijaga. Menolak atau membatasi bon adalah cara utama menjaga uang tunai warung agar tidak kehabisan modal."
     }
   },
   {
     "id": "scale-up",
-    "title": "Scale Up & Strategi Ekspansi Bisnis",
-    "badgeName": "Raksasa Scale-up",
-    "duration": "18 Menit",
-    "description": "Tingkatkan kelas warung Anda menjadi jaringan warung digital mumpuni dan menjalin kemitraan investasi. Buat Standar Operasional Prosedur (SOP) rasa jualan porsi agar rasa tetap otentik.",
-    "shortDescription": "Taktik menduplikasi cabang usaha, mempekerjakan karyawan, dan mengontrol kas multi-warung.",
+    "title": "Buka Cabang Baru",
+    "badgeName": "Siap Buka Cabang",
+    "duration": "4 Menit",
+    "description": "Persiapan sebelum membuka warung kedua. Tulis resep dan langkah masak dengan rapi supaya rasanya tetap sama di mana pun.",
+    "shortDescription": "Yang perlu disiapkan sebelum membuka warung kedua: resep tertulis, catatan keuangan, dan patungan modal.",
     "difficulty": "Lanjutan",
     "targetCapaian": [
-      "Membuat draft SOP pembuatan menu rasa makanan secara tertata basah.",
-      "Menggandakan cabang baru tanpa kehilangan kontrol pengawasan mutu kasir.",
-      "Menerapkan konsep kemitraan modal/waralaba lokal sederhana secara gotong royong."
+      "Menulis resep dan langkah masak dengan rapi.",
+      "Menjaga rasa dan layanan tetap sama saat membuka warung baru.",
+      "Mengenal patungan modal dengan mitra secara sederhana dan gotong royong."
     ],
     "learningPath": [
-      "Persiapan Standarisasi Bisnis SOP",
-      "Evaluasi Kinerja Keuangan Cabang-1",
-      "Kemitraan Modal & Sistem Delegasi Tugas",
-      "Kuis Ujian Kelayakan Cabang Baru"
+      "Menyamakan resep dan alur kerja",
+      "Menilai untung rugi warung pertama",
+      "Patungan modal dan membagi tugas",
+      "Latihan: membuka warung kedua"
     ],
     "subMateris": [
       {
-        "title": "Sistem Waralaba dan Kemitraan Lokal",
-        "shortIntro": "Bagaimana cara menduplikasi warung dari 1 cabang menjadi 3 cabang secara terstruktur?",
-        "body": "Jangan membuka cabang baru sebelum sistem operasional cabang pertama Anda berjalan mandiri.\n\nAspek wajib scale-up:\n1. Standarisasi Resep & Alur: Rasa masakan atau kualitas layanan harus sama persis di setiap cabang. Tulis SOP (Standard operating procedure) tertulis.\n2. Kontrol Keuangan Terpusat: Gunakan asisten pencatatan WargaFinance AI agar transaksi harian multi-asisten di cabang baru bisa Anda pantau secara real-time dari jauh tanpa kecurangan."
+        "title": "Patungan modal dan warung kedua",
+        "shortIntro": "Bagaimana mempersiapkan warung kedua agar rasanya tetap sama?",
+        "body": "Jangan buka warung baru sebelum warung pertama bisa berjalan tanpa Anda awasi terus.\n\nYang perlu disiapkan:\n1. Samakan resep dan alur kerja. Rasa masakan dan layanan harus sama di setiap warung. Tulis resep dan langkah masak dengan jelas.\n2. Catatan keuangan yang terpisah untuk tiap warung. Dengan begitu Anda bisa melihat warung mana yang untung dan mana yang rugi.\n3. Kalau butuh mitra, patungan modal bisa jadi pilihan. Sepakati dulu pembagian untung dan tugas, sebaiknya secara tertulis."
       }
     ],
-    "youtubeId": "p-3S1B5qU9g",
-    "youtubeTitle": "Strategi Scale-Up Bisnis UMKM Naik Kelas Lewat Digitalisasi",
     "practiceScenario": {
-      "title": "Praktik Kasus: Pembukaan Cabang Kedua",
-      "instructions": "Warung bakso Anda sangat ramai dan Anda berencana membuka cabang di kecamatan sebelah.",
-      "question": "Langkah mendasar apa yang wajib disiapkan terlebih dahulu?",
+      "title": "Praktik Kasus: Membuka Warung Kedua",
+      "instructions": "Warung bakso Anda sangat ramai dan Anda berencana membuka warung di kecamatan sebelah.",
+      "question": "Apa yang perlu disiapkan lebih dulu?",
       "options": [
-        "Mendokumentasikan resep bumbu kaldu rahasia secara tertulis (SOP) agar rasa tetap serasi di cabang baru",
-        "Langsung menyewa ruko mahal dan menyerahkan sepenuhnya racikan bumbu lisan kepada karyawan baru",
-        "Meminjam uang rentenir berbunga besar demi ekspansi instan tanpa perencanaan matang"
+        "Menuliskan resep bumbu dan kuah dengan jelas supaya rasanya sama di warung baru",
+        "Langsung menyewa ruko mahal dan menyerahkan racikan bumbu secara lisan kepada karyawan baru",
+        "Meminjam uang ke rentenir berbunga besar demi cepat buka tanpa perencanaan"
       ],
       "correctIndex": 0,
-      "explanation": "Tepat sekali! Membakukan resep secara tertulis (SOP) memastikan konsistensi rasa yang menjadi alasan pelanggan menyukai bisnis Anda di mana pun cabangnya didirikan."
+      "explanation": "Tepat! Resep yang tertulis menjaga rasa tetap sama, dan rasa itulah yang membuat pelanggan kembali, di warung mana pun."
     }
   }
 ]

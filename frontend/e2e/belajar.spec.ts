@@ -30,13 +30,13 @@ test("a quiz can be failed, then passed, and the completion survives a reload", 
 
   // Wrong answer first: no explanation, no completion
   await page.getByRole("radio", { name: options[wrongIndex] }).check();
-  await page.getByRole("button", { name: /^Kirim & Nilai/ }).click();
+  await page.getByRole("button", { name: "Kirim Jawaban" }).click();
   await expect(page.getByText(/Jawaban Kurang Tepat/)).toBeVisible();
   await page.getByRole("button", { name: "Coba Lagi" }).click();
 
   // Right answer
   await page.getByRole("radio", { name: options[correctIndex] }).check();
-  await page.getByRole("button", { name: /^Kirim & Nilai/ }).click();
+  await page.getByRole("button", { name: "Kirim Jawaban" }).click();
   await expect(page.getByText("Jawaban Anda Benar!")).toBeVisible();
   await expect(page.getByText(explanation)).toBeVisible();
 

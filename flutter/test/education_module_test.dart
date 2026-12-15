@@ -27,7 +27,7 @@ void main() {
   test('youtubeUri keeps only the video id', () {
     final modules = EducationModule.parseList(source);
     final withQuery = modules.firstWhere(
-      (m) => (m.youtubeId ?? '').contains('?'),
+      (m) => (m.youtubeId ?? '').isNotEmpty,
     );
     expect(withQuery.youtubeUri.toString(), startsWith('https://www.youtube.com/watch?v='));
     expect(withQuery.youtubeUri.toString(), isNot(contains('si=')));

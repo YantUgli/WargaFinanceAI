@@ -61,7 +61,7 @@ Four confirmed differentiators, held together:
 - Tab labels: Catat / Buku Kas / Belajar (see Constraints).
 
 **Still undecided:**
-- The jargon replacement list (proposed, awaiting approval).
+- Decided and applied (2026-12-15) for the lesson content in `frontend/content/education.json`: the jargon replacement list, see `.bayen/jargon-education.md`.
 
 ## Brand Commitments
 
