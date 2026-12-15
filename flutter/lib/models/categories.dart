@@ -20,18 +20,24 @@ class Categories {
     'lain_lain',
   ];
 
-  // Label yang ditampilkan ke pengguna
+  // Label yang ditampilkan ke pengguna. Must stay identical to
+  // CATEGORY_LABELS in frontend/lib/ledger.ts (one label per key, so
+  // lain_lain reads the same for income and expense).
   static const Map<String, String> _labels = {
-    'penjualan': 'Penjualan',
-    'keuntungan': 'Keuntungan',
-    // Same wording as the web (CATEGORY_LABELS.modal_masuk).
+    'penjualan': 'Penjualan Barang',
+    'keuntungan': 'Keuntungan Tambahan',
     'modal_masuk': 'Suntikan Dana Modal',
-    'bahan_baku': 'Bahan Baku',
-    'operasional': 'Operasional',
-    'pribadi': 'Pribadi',
-    'kerugian': 'Kerugian',
-    'lain_lain': 'Lain-lain',
+    // Legacy key kept by the web; only used to label old data.
+    'prive': 'Ambil Pribadi (Prive)',
+    'bahan_baku': 'Bahan Baku Kulakan',
+    'operasional': 'Biaya Operasional',
+    'pribadi': 'Pengeluaran Pribadi',
+    'kerugian': 'Kerugian Barang',
+    'lain_lain': 'Lain-Lain Usaha',
   };
+
+  /// Exposed for tests that compare against the web label map.
+  static Map<String, String> get labels => _labels;
 
   // Ikon per kategori (komponen multimedia: Icon)
   static const Map<String, IconData> _icons = {
