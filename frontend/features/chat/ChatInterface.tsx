@@ -267,6 +267,29 @@ export default function ChatInterface() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message: textClean, history: [], localDate: localISODate() }),
       });
+
+      if (resp.status === 400) {
+        const errBody = await resp.json().catch(() => null);
+        const serverError =
+          typeof errBody?.error === "string" && errBody.error.trim()
+            ? errBody.error
+            : "Pesan tidak valid.";
+        setErrorBanner(serverError);
+        setUserInput(textClean);
+        return;
+      }
+
+      if (resp.status === 429) {
+        const errBody = await resp.json().catch(() => null);
+        const serverError =
+          typeof errBody?.error === "string" && errBody.error.trim()
+            ? errBody.error
+            : "Terlalu banyak pesan dalam semenit. Tunggu sebentar lalu coba lagi.";
+        setErrorBanner(serverError);
+        recordReply(ownerEmail, fallbackLocalParser(textClean), "fallback");
+        return;
+      }
+
       if (!resp.ok) throw new Error("Gagal memperoleh respons dari server asisten.");
       const data = await resp.json();
       recordReply(ownerEmail, data, data?.source === "fallback" ? "fallback" : "ai");
@@ -433,6 +456,7 @@ export default function ChatInterface() {
               placeholder="Contoh: Laku katering 30 porsi dapet 450 ribu..."
               value={userInput}
               onChange={(e) => setUserInput(e.target.value)}
+              maxLength={500}
               disabled={isTyping}
               enterKeyHint="send"
               autoComplete="off"

@@ -1,7 +1,10 @@
 import { GoogleGenAI } from "@google/genai";
 import { NextResponse } from "next/server";
 import { ASK_AMOUNT_REPLY, fallbackLocalParser } from "@/lib/fallbackParser";
+import { chatRateLimiter, getClientIp } from "@/lib/rateLimit";
 import { resolveEntryDate, resolveLocalDate } from "@/lib/serverDate";
+
+const MAX_MESSAGE_LENGTH = 500;
 
 let warnedMissingKey = false;
 
@@ -21,10 +24,37 @@ function withAmountGuard<T extends { nominal?: unknown; reply?: unknown }>(
 
 export async function POST(request: Request) {
   try {
-    const { message, history, localDate } = await request.json();
+    const rate = chatRateLimiter.check(getClientIp(request.headers));
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: "Terlalu banyak pesan dalam semenit. Tunggu sebentar lalu coba lagi." },
+        { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } }
+      );
+    }
+
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ error: "Format permintaan tidak valid." }, { status: 400 });
+    }
+
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json({ error: "Format permintaan tidak valid." }, { status: 400 });
+    }
+
+    const { message: rawMessage, localDate } = body as { message?: unknown; localDate?: unknown };
+    const message = typeof rawMessage === "string" ? rawMessage.trim() : "";
 
     if (!message) {
       return NextResponse.json({ error: "Pesan tidak boleh kosong" }, { status: 400 });
+    }
+
+    if (message.length > MAX_MESSAGE_LENGTH) {
+      return NextResponse.json(
+        { error: "Pesan terlalu panjang. Tulis satu catatan saja, paling banyak 500 huruf." },
+        { status: 400 }
+      );
     }
 
     // The owner's calendar date (sent by the device), never the server's UTC date
