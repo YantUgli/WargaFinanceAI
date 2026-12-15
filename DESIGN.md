@@ -23,6 +23,7 @@ colors:
   money-out-red: "#c0262d"
   money-out-tint: "#f8e4e4"
   on-field: "#ffffff"
+  awning-yellow: "#f2b705"
 typography:
   amount-lembar:
     fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
@@ -290,6 +291,52 @@ A fixed dialog sheet (up to 22rem wide) under the header's profile button. It sh
 
 Choosing "Keluar akun" opens a confirm view (Batal / Keluar). Focus moves to Batal. Esc steps back to the panel and then closes it.
 
+## Logo
+
+**The symbol: "Tenda Obrolan".** A warung awning with three scalloped stripes sits above a chat bubble with three dots. The awning stands for the stall and the bubble for recording by talking. The symbol is flat: no gradient, no shadow, no outline. It never shows banknotes, coins or a wallet.
+
+### Colour versions
+Each version is a file in `frontend/public/brand/`. Pick the one that matches the ground; never recolour a file in CSS.
+
+| Version | Files | Colours | Use on |
+|---|---|---|---|
+| White | `simbol-putih.svg`, `lockup-putih.svg` | all #ffffff | A denomination field (the workspace and auth headers) |
+| Two-colour | `simbol-dua-warna.svg`, `lockup-dua-warna.svg` | Ink #1a2230, middle stripe Rp50.000 Blue #1f5fa8 | Paper or white (the landing header) |
+| Ink | `simbol-tinta.svg`, `lockup-tinta.svg` | all #1a2230 | Paper or white when one colour is wanted |
+| Monochrome | `simbol-monokrom.svg`, `lockup-monokrom.svg` | all #000000 | Print, stamps, and single-colour tools |
+| App icon | `ikon-32-aplikasi.svg`, `frontend/app/icon.svg` | Blue square #1f5fa8, white stripes and bubble, middle stripe Awning Yellow #f2b705, dots cut out to the blue | Favicon and launcher icons only |
+
+**Awning Yellow (#f2b705)** exists only in the app icon, because a blue stripe would vanish on the blue square. It is not a UI colour: never use it for text, buttons, states or fields.
+
+**Green and red are never logo colours.** They mean money in and money out (see the Sign-Word-Colour Rule).
+
+### Small symbol
+`simbol-kecil-putih.svg` and `simbol-kecil-tinta.svg` are drawn for 20px and below. The bubble is solid, with no dots, and the awning stripes are spaced wider so they don't merge. Use the regular symbol above 20px and the small one at 20px and below.
+
+### Lockup and wordmark
+In the app the lockup is built in code: the symbol, a 10px gap (`gap-2.5`), then "WargaFinance AI" as live text. The wordmark is Archivo 800 at `text-lg` with `wdth` 112, and "AI" is set at weight 600. The wordmark uses 112, not 125, because 125 is reserved for money (see the Width Is Money Rule).
+
+The `lockup-*.svg` files (205.43 × 64) have the wordmark outlined. They are for use outside the app, such as the README, slides and social images. Nothing in the app loads them.
+
+### Sizes in use
+
+| Place | Version | Size |
+|---|---|---|
+| Workspace header (`WorkspaceShell.tsx`), auth header (`AuthLayout.tsx`) | White | 28px |
+| Landing header (`LandingPage.tsx`) | Two-colour, with the tagline "Buku Kas & Kelas Bisnis" (13px, muted ink) from `sm` up | 32px, 36px from `lg` |
+| Landing footer | Small ink | 18px |
+| Flutter login screen | `assets/images/simbol-dua-warna-1024.png` | 44px |
+| Flutter settings screen | Same PNG | 28px |
+
+Clear space around the symbol is at least a quarter of its height. The symbol is decorative next to the wordmark, so it carries `alt=""` and `aria-hidden="true"`. The text next to it is the accessible name.
+
+### App and launcher icons
+- **Web:** `frontend/app/favicon.ico`, `frontend/app/icon.svg` (32px, radius 7) and `frontend/app/apple-icon.png` (512px).
+- **Flutter source:** `flutter/assets/icon/icon.png` (512px, full-bleed blue). The adaptive foreground is `icon_foreground.png` and the themed-icon layer is `icon_monochrome.png` (both 432px, symbol kept inside the centre 66/108 safe zone). The adaptive background is #1f5fa8, set in `pubspec.yaml` (`flutter_launcher_icons`) and `android/app/src/main/res/values/colors.xml`. Regenerate the Android icons with `dart run flutter_launcher_icons`.
+- **Flutter web:** `flutter/web/icons/Icon-192.png`, `Icon-512.png` and their maskable versions are downscaled from `icon.png`. `flutter/web/manifest.json` uses #1f5fa8 as `theme_color` and `background_color`.
+
+The blue square of the app icon is the one exception to "no icons boxed in squares": launcher and favicon slots need a full-bleed shape.
+
 ## Do's and Don'ts
 
 ### Do:
@@ -298,6 +345,7 @@ Choosing "Keluar akun" opens a confirm view (Batal / Keluar). Focus moves to Bat
 - **Do** pair every amount with its sign, word and colour (green #1b7047 in, red #c0262d out).
 - **Do** keep inputs at 16px and touch targets at 44px or more.
 - **Do** label demonstration data as "Data contoh".
+- **Do** pick the logo file by its ground: white on a field, two-colour or ink on paper, and the small symbol at 20px and below.
 
 ### Don't:
 - **Don't** use shadows on in-flow sheets or buttons, borders around sheets, or icons boxed in squares.
@@ -306,3 +354,4 @@ Choosing "Keluar akun" opens a confirm view (Batal / Keluar). Focus moves to Bat
 - **Don't** use emoji or Unicode glyphs as icons. Icons come from lucide-react at one stroke weight.
 - **Don't** use kickers or eyebrow labels above headings.
 - **Don't** add a dark theme without a use-scene reason. The warung scene is lit.
+- **Don't** recolour, stretch, outline or add effects to the logo, and don't use Awning Yellow outside the app icon.
