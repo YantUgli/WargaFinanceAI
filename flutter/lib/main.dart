@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'models/user.dart';
 import 'providers/auth_provider.dart';
+import 'providers/education_provider.dart';
 import 'providers/settings_provider.dart';
 import 'providers/transaction_provider.dart';
 import 'screens/home_screen.dart';
@@ -50,6 +51,12 @@ class MyApp extends StatelessWidget {
         // Data transaksi (langsung dimuat dari SQLite saat dibuat).
         ChangeNotifierProvider(
           create: (_) => TransactionProvider()..loadTransactions(),
+        ),
+        // Materi Belajar (aset JSON) + kuis yang sudah lulus per pengguna.
+        ChangeNotifierProxyProvider<AuthProvider, EducationProvider>(
+          create: (_) => EducationProvider(prefs)..loadModules(),
+          update: (_, auth, education) =>
+              education!..bindUser(auth.currentUser?.email),
         ),
       ],
       // Tema "Warna Uang", selalu terang (warung selalu terang; lihat DESIGN.md).

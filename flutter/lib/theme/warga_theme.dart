@@ -172,7 +172,7 @@ class WargaTheme {
   static const double radiusSheet = 16;
   static const Curve easeOutQuint = Cubic(0.22, 1, 0.36, 1);
 
-  // Base theme (Catat blue as primary): auth, Profil, Setting.
+  // Base theme (Catat blue as primary): auth and Akun.
   static final ThemeData base = forField(Denomination.catat);
 
   // A tab's theme: its denomination becomes ColorScheme.primary.
@@ -401,4 +401,5 @@ class WargaTheme {
   // Per-tab themes, built once.
   static final ThemeData catat = base;
   static final ThemeData bukukas = forField(Denomination.bukukas);
+  static final ThemeData belajar = forField(Denomination.belajar);
 }

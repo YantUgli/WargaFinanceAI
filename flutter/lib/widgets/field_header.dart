@@ -12,6 +12,7 @@ class FieldHeader extends StatelessWidget {
     this.subtitle,
     this.child,
     this.trailing,
+    this.leading,
   });
 
   final String title;
@@ -20,6 +21,9 @@ class FieldHeader extends StatelessWidget {
   /// Optional content under the title, e.g. the Lembar.
   final Widget? child;
   final Widget? trailing;
+
+  /// Optional widget before the title, e.g. a back button on a pushed screen.
+  final Widget? leading;
 
   @override
   Widget build(BuildContext context) {
@@ -39,6 +43,7 @@ class FieldHeader extends StatelessWidget {
               children: [
                 Row(
                   children: [
+                    ?leading,
                     Expanded(
                       child: Semantics(
                         header: true,

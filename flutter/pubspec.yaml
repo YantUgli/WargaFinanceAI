@@ -45,6 +45,8 @@ dependencies:
   intl: ^0.20.3
   # Penyimpanan key-value permanen: sesi auto-login + pengaturan (BASE_URL, dll).
   shared_preferences: ^2.3.2
+  # Buka video YouTube materi Belajar di aplikasi/peramban luar.
+  url_launcher: ^6.3.1
 
 dev_dependencies:
   flutter_test:
@@ -75,6 +77,7 @@ flutter:
   assets:
     - assets/audio/
     - assets/images/
+    - assets/content/
 
   # Archivo (variable: sumbu wght + wdth), SIL Open Font License, lihat
   # assets/fonts/OFL.txt. Satu keluarga untuk semua teks; wdth 125 khusus
