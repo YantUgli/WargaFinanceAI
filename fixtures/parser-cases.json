@@ -1,0 +1,344 @@
+[
+  {
+    "input": "laku 12 porsi 20rb",
+    "expected": {
+      "nominal": 20000,
+      "tipe": "pemasukan",
+      "kategori": "penjualan"
+    },
+    "note": "A unit suffix wins over the bare quantity 12"
+  },
+  {
+    "input": "laku 12 porsi nasi goreng 240rb",
+    "expected": {
+      "nominal": 240000,
+      "tipe": "pemasukan",
+      "kategori": "penjualan"
+    }
+  },
+  {
+    "input": "laku 12 porsi 20000",
+    "expected": {
+      "nominal": 20000,
+      "tipe": "pemasukan",
+      "kategori": "penjualan"
+    },
+    "note": "Several bare numbers: the largest is the price"
+  },
+  {
+    "input": "beli gas 45 ribu",
+    "expected": {
+      "nominal": 45000,
+      "tipe": "pengeluaran",
+      "kategori": "operasional"
+    }
+  },
+  {
+    "input": "beli gas 22rb",
+    "expected": {
+      "nominal": 22000,
+      "tipe": "pengeluaran",
+      "kategori": "operasional"
+    }
+  },
+  {
+    "input": "gaji karyawan 50rb",
+    "expected": {
+      "nominal": 50000,
+      "tipe": "pengeluaran",
+      "kategori": "operasional"
+    }
+  },
+  {
+    "input": "bayar sewa kios 300 ribu",
+    "expected": {
+      "nominal": 300000,
+      "tipe": "pengeluaran",
+      "kategori": "operasional"
+    }
+  },
+  {
+    "input": "sewa tenda 75rb",
+    "expected": {
+      "nominal": 75000,
+      "tipe": "pengeluaran",
+      "kategori": "operasional"
+    }
+  },
+  {
+    "input": "bayar sewa lapak 150rb",
+    "expected": {
+      "nominal": 150000,
+      "tipe": "pengeluaran",
+      "kategori": "operasional"
+    }
+  },
+  {
+    "input": "bayar listrik 120rb",
+    "expected": {
+      "nominal": 120000,
+      "tipe": "pengeluaran",
+      "kategori": "operasional"
+    }
+  },
+  {
+    "input": "token listrik 100k",
+    "expected": {
+      "nominal": 100000,
+      "tipe": "pengeluaran",
+      "kategori": "operasional"
+    },
+    "note": "k suffix"
+  },
+  {
+    "input": "isi bensin motor 30rb",
+    "expected": {
+      "nominal": 30000,
+      "tipe": "pengeluaran",
+      "kategori": "operasional"
+    }
+  },
+  {
+    "input": "beli pulsa 25 ribu",
+    "expected": {
+      "nominal": 25000,
+      "tipe": "pengeluaran",
+      "kategori": "operasional"
+    }
+  },
+  {
+    "input": "bayar cicilan 500rb",
+    "expected": {
+      "nominal": 500000,
+      "tipe": "pengeluaran",
+      "kategori": "operasional"
+    }
+  },
+  {
+    "input": "upah tukang cuci piring 40rb",
+    "expected": {
+      "nominal": 40000,
+      "tipe": "pengeluaran",
+      "kategori": "operasional"
+    }
+  },
+  {
+    "input": "kulakan beras 5 karung 1,5 juta",
+    "expected": {
+      "nominal": 1500000,
+      "tipe": "pengeluaran",
+      "kategori": "bahan_baku"
+    },
+    "note": "Decimal comma with juta; quantity 5 must not win"
+  },
+  {
+    "input": "kulakan 2jt",
+    "expected": {
+      "nominal": 2000000,
+      "tipe": "pengeluaran",
+      "kategori": "bahan_baku"
+    },
+    "note": "jt suffix without a space"
+  },
+  {
+    "input": "beli bahan jualan 200rb",
+    "expected": {
+      "nominal": 200000,
+      "tipe": "pengeluaran",
+      "kategori": "bahan_baku"
+    },
+    "note": "Expense verb beats the sales word 'jualan'"
+  },
+  {
+    "input": "beli ayam 12 kg 360000",
+    "expected": {
+      "nominal": 360000,
+      "tipe": "pengeluaran",
+      "kategori": "bahan_baku"
+    },
+    "note": "'12 kg' must not be read as 12 ribu"
+  },
+  {
+    "input": "beli telur 3 kg 90rb",
+    "expected": {
+      "nominal": 90000,
+      "tipe": "pengeluaran",
+      "kategori": "bahan_baku"
+    }
+  },
+  {
+    "input": "beli minyak 2 liter 38000",
+    "expected": {
+      "nominal": 38000,
+      "tipe": "pengeluaran",
+      "kategori": "bahan_baku"
+    }
+  },
+  {
+    "input": "jajan anak 15rb",
+    "expected": {
+      "nominal": 15000,
+      "tipe": "pengeluaran",
+      "kategori": "pribadi"
+    }
+  },
+  {
+    "input": "ambil uang pribadi 100rb",
+    "expected": {
+      "nominal": 100000,
+      "tipe": "pengeluaran",
+      "kategori": "pribadi"
+    }
+  },
+  {
+    "input": "prive 200rb",
+    "expected": {
+      "nominal": 200000,
+      "tipe": "pengeluaran",
+      "kategori": "pribadi"
+    }
+  },
+  {
+    "input": "piring pecah 35k",
+    "expected": {
+      "nominal": 35000,
+      "tipe": "pengeluaran",
+      "kategori": "kerugian"
+    }
+  },
+  {
+    "input": "es teh basi 2 liter rugi 20rb",
+    "expected": {
+      "nominal": 20000,
+      "tipe": "pengeluaran",
+      "kategori": "kerugian"
+    }
+  },
+  {
+    "input": "laku gas 3 tabung 66rb",
+    "expected": {
+      "nominal": 66000,
+      "tipe": "pemasukan",
+      "kategori": "penjualan"
+    },
+    "note": "Sales word keeps a paid-for item as income"
+  },
+  {
+    "input": "laku nasi goreng 20.000",
+    "expected": {
+      "nominal": 20000,
+      "tipe": "pemasukan",
+      "kategori": "penjualan"
+    },
+    "note": "Dot as thousands separator"
+  },
+  {
+    "input": "terima bayaran katering Rp 1.250.000",
+    "expected": {
+      "nominal": 1250000,
+      "tipe": "pemasukan",
+      "kategori": "penjualan"
+    },
+    "note": "Rp prefix with dotted thousands"
+  },
+  {
+    "input": "omzet hari ini 1,2jt",
+    "expected": {
+      "nominal": 1200000,
+      "tipe": "pemasukan",
+      "kategori": "penjualan"
+    },
+    "note": "Decimal comma with jt"
+  },
+  {
+    "input": "untung hari ini 80rb",
+    "expected": {
+      "nominal": 80000,
+      "tipe": "pemasukan",
+      "kategori": "keuntungan"
+    }
+  },
+  {
+    "input": "suntik modal dari tabungan 2 juta",
+    "expected": {
+      "nominal": 2000000,
+      "tipe": "pemasukan",
+      "kategori": "modal_masuk"
+    }
+  },
+  {
+    "input": "tambah modal 500rb",
+    "expected": {
+      "nominal": 500000,
+      "tipe": "pemasukan",
+      "kategori": "modal_masuk"
+    },
+    "note": "Capital injection is not a sale"
+  },
+  {
+    "input": "BELI GAS 45 RIBU",
+    "expected": {
+      "nominal": 45000,
+      "tipe": "pengeluaran",
+      "kategori": "operasional"
+    },
+    "note": "Upper case"
+  },
+  {
+    "input": "Laku 30 Porsi 15K",
+    "expected": {
+      "nominal": 15000,
+      "tipe": "pemasukan",
+      "kategori": "penjualan"
+    },
+    "note": "Mixed case"
+  },
+  {
+    "input": "laku 150 ribu kemarin",
+    "expected": {
+      "nominal": 150000,
+      "tipe": "pemasukan",
+      "kategori": "penjualan"
+    },
+    "daysAgo": 1,
+    "note": "Relative date"
+  },
+  {
+    "input": "beli gas 22 ribu kemarin lusa",
+    "expected": {
+      "nominal": 22000,
+      "tipe": "pengeluaran",
+      "kategori": "operasional"
+    },
+    "daysAgo": 2,
+    "note": "'kemarin lusa' must win over 'kemarin'"
+  },
+  {
+    "input": "beli gas 22 ribu 2 hari lalu",
+    "expected": {
+      "nominal": 22000,
+      "tipe": "pengeluaran",
+      "kategori": "operasional"
+    },
+    "daysAgo": 2,
+    "note": "Relative date"
+  },
+  {
+    "input": "halo apa kabar",
+    "expected": {
+      "nominal": 0,
+      "tipe": "pemasukan",
+      "kategori": "penjualan"
+    },
+    "note": "No amount: nominal 0, caller must not record an entry"
+  },
+  {
+    "input": "beli gas",
+    "expected": {
+      "nominal": 0,
+      "tipe": "pengeluaran",
+      "kategori": "operasional"
+    },
+    "note": "Expense wording but no amount"
+  }
+]
