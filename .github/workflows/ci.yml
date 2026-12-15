@@ -31,7 +31,7 @@ jobs:
         run: npm run test
 
   flutter:
-    name: Flutter (analyze)
+    name: Flutter (analyze, test)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -45,3 +45,6 @@ jobs:
       - name: Analyze
         working-directory: flutter
         run: flutter analyze
+      - name: Test
+        working-directory: flutter
+        run: flutter test
