@@ -6,6 +6,7 @@ import '../providers/auth_provider.dart';
 import '../providers/settings_provider.dart';
 import '../providers/transaction_provider.dart';
 import '../theme/warga_theme.dart';
+import '../utils/ledger.dart';
 import '../widgets/amount.dart';
 import '../widgets/field_header.dart';
 import '../widgets/lembar.dart';
@@ -42,11 +43,10 @@ class DashboardScreen extends StatelessWidget {
       body: Consumer2<TransactionProvider, SettingsProvider>(
         builder: (context, prov, settings, _) {
           final todayIso = _todayIso();
-          // Keuntungan hari ini = pemasukan - pengeluaran (khusus tanggal hari ini).
-          double labaHariIni = 0;
-          for (final t in prov.transactions.where((t) => t.date == todayIso)) {
-            labaHariIni += t.isIncome ? t.amount : -t.amount;
-          }
+          // Untung hari ini: modal masuk dan uang pribadi tidak ikut dihitung.
+          final labaHariIni = computeTotals(
+            prov.transactions.where((t) => t.date == todayIso),
+          ).untungBersih;
 
           final subtitle = [
             if ((user?.shopName ?? '').isNotEmpty) user!.shopName,

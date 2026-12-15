@@ -4,7 +4,12 @@ import 'package:flutter/material.dart';
 // beserta label tampilan Bahasa Indonesia, ikon, dan warnanya.
 class Categories {
   // Kategori untuk pemasukan (income)
-  static const List<String> income = ['penjualan', 'keuntungan', 'lain_lain'];
+  static const List<String> income = [
+    'penjualan',
+    'keuntungan',
+    'modal_masuk',
+    'lain_lain',
+  ];
 
   // Kategori untuk pengeluaran (expense)
   static const List<String> expense = [
@@ -19,6 +24,8 @@ class Categories {
   static const Map<String, String> _labels = {
     'penjualan': 'Penjualan',
     'keuntungan': 'Keuntungan',
+    // Same wording as the web (CATEGORY_LABELS.modal_masuk).
+    'modal_masuk': 'Suntikan Dana Modal',
     'bahan_baku': 'Bahan Baku',
     'operasional': 'Operasional',
     'pribadi': 'Pribadi',
@@ -30,6 +37,7 @@ class Categories {
   static const Map<String, IconData> _icons = {
     'penjualan': Icons.storefront,
     'keuntungan': Icons.trending_up,
+    'modal_masuk': Icons.savings,
     'bahan_baku': Icons.inventory_2,
     'operasional': Icons.local_shipping,
     'pribadi': Icons.person,

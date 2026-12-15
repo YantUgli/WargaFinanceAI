@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../models/transaction.dart';
 import '../services/db_service.dart';
+import '../utils/ledger.dart';
 
 // Provider (state management) untuk daftar transaksi.
 // Menjembatani UI dengan DbService: setiap perubahan data akan
@@ -15,12 +16,14 @@ class TransactionProvider extends ChangeNotifier {
   bool _isLoading = false;
   bool get isLoading => _isLoading;
 
-  // ===== Ringkasan keuangan (juga dipakai dashboard nanti) =====
-  double get totalIncome =>
-      _transactions.where((t) => t.isIncome).fold(0.0, (sum, t) => sum + t.amount);
+  // ===== Ringkasan keuangan =====
+  // totalIncome / totalExpense / balance are raw cash flow (include capital
+  // injections and personal withdrawals). Profit lives in [totals].
+  LedgerTotals get totals => computeTotals(_transactions);
 
-  double get totalExpense =>
-      _transactions.where((t) => !t.isIncome).fold(0.0, (sum, t) => sum + t.amount);
+  double get totalIncome => totals.kasMasuk;
+
+  double get totalExpense => totals.kasKeluar;
 
   double get balance => totalIncome - totalExpense;
 
