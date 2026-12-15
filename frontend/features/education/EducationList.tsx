@@ -82,7 +82,7 @@ export default function EducationList() {
     if (ratio > 0.8) {
       return {
         moduleSuggestId: "cash-flow",
-        reason: "Deteksi Pengeluaran Sangat Tinggi! Kas Anda terancam menipis. Sangat mendesak mempelajari 'Manajemen Arus Kas' untuk mengendalikan kebocoran uang toko.",
+        reason: "Pengeluaran Anda tinggi dan uang kas bisa cepat menipis. Pelajari 'Mengatur Uang Masuk dan Keluar' supaya uang warung tidak bocor.",
       };
     }
     const bahanBakuSum = transactions
@@ -91,18 +91,18 @@ export default function EducationList() {
     if (bahanBakuSum > totalPemasukanVal * 0.4) {
       return {
         moduleSuggestId: "harga-jual",
-        reason: "Biaya Bahan Baku dominan! Sangat disarankan mempelajari 'Penetapan Harga Jual & HPP' agar persentase keuntungan penjualan Anda tidak merugi.",
+        reason: "Biaya bahan baku memakan porsi besar. Pelajari 'Penetapan Harga Jual & HPP' supaya harga jual Anda tetap memberi untung.",
       };
     }
     if (transactions.length > 5 && totalPemasukanVal > 1000000) {
       return {
         moduleSuggestId: "scale-up",
-        reason: "Performa Warung Stabil & Mantap! Anda siap melangkah lebih maju. Pelajari modul 'Scale Up & Strategi Ekspansi' untuk memperluas jangkauan!",
+        reason: "Warung Anda jalan stabil. Kalau ingin membuka warung kedua, pelajari 'Buka Cabang Baru'.",
       };
     }
     return {
       moduleSuggestId: "legalisasi",
-      reason: "Catatan keuangan tercatat rapi. Kembangkan bisnis Anda ke status resmi dengan modul 'Legalisasi Usaha & KUR' untuk meyakinkan perbankan!",
+      reason: "Catatan keuangan Anda sudah rapi. Pelajari 'Izin Usaha dan Pinjaman Modal' untuk mengurus NIB dan mengenal KUR.",
     };
   };
 
@@ -397,8 +397,8 @@ export default function EducationList() {
           <span className="text-ink-muted">Status Progres Anda: </span>
           <span className="font-semibold">
             {completedQuizzes[currentModule.id]
-              ? `Lulus dengan Nilai Sempurna · Lencana ${currentModule.badgeName}`
-              : "Belum Belajar / Sedang Berjalan"}
+              ? `Lulus kuis · Lencana ${currentModule.badgeName}`
+              : "Belum lulus kuis"}
           </span>
         </p>
         <button type="button" onClick={() => openModule(currentModule.id, "active-learning")} className={primaryButton}>
@@ -527,7 +527,7 @@ export default function EducationList() {
           </button>
         ) : !quizSubmitted ? (
           <button type="button" onClick={handleSubmitQuiz} disabled={selectedAns === null} className={`${primaryButton} disabled:bg-surface-sunk disabled:text-ink-muted`}>
-            Kirim & Nilai Kerja Usaha
+            Kirim Jawaban
           </button>
         ) : quizCorrect ? (
           <button
