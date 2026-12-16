@@ -67,6 +67,36 @@ npm run dev                  # http://localhost:3000
 | Variable | Required | Description |
 |---|---|---|
 | `GEMINI_API_KEY` | Optional | Gemini API key used by `/api/chat`. If unset (or the Gemini call fails), the endpoint transparently falls back to a deterministic local text parser, so the app stays functional without a key. |
+| `NEXT_PUBLIC_SUPABASE_URL` | Optional | Supabase project URL. Leave empty for local-only/demo mode (`education.json` + local data). |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Optional | Supabase publishable (`anon`) key. Never put the `service_role` key here or anywhere in `frontend/`. |
+
+## Supabase
+
+The backend schema and Row-Level Security (RLS) policies live in [`../supabase/`](../supabase/).
+
+### Environment variables
+
+- `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in `frontend/.env.local` configure the Next.js app (leave empty to run in local-only mode).
+- `SUPABASE_SERVICE_ROLE_KEY` is only for local maintenance scripts such as `scripts/rls-check.mjs`. Never expose it in `frontend/` or any `NEXT_PUBLIC_*` variable.
+
+### Applying migrations
+
+A maintainer applies SQL migrations from the repository root against the linked Supabase project (never automated in CI or run by agents):
+
+```bash
+supabase link --project-ref <project-ref>
+supabase db push
+```
+
+### Checking RLS policies
+
+To verify RLS policies and triggers against the dev Supabase project, set `SUPABASE_URL` (or `NEXT_PUBLIC_SUPABASE_URL`), `SUPABASE_PUBLISHABLE_KEY` (or `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`), and `SUPABASE_SERVICE_ROLE_KEY` in your shell or `frontend/.env.local`, then run from the repository root:
+
+```bash
+node scripts/rls-check.mjs
+```
+
+The script creates temporary test users, runs allow/deny checks, prints a pass/fail table, and deletes the temporary users when finished.
 
 ## Scripts
 
