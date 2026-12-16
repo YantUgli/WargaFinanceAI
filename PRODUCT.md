@@ -12,9 +12,9 @@ Mobile web on a budget Android phone is the primary usage reality; desktop is se
 
 **Primary:** the warung owner themself: a micro-business owner (warung, street food / kuliner kaki lima, small home-based shop), roughly 30 to 60 years old, using a budget Android phone. They record money in and out in short bursts between serving customers, and do a fuller tally at closing time at night. They are not accountants and do not want to learn bookkeeping vocabulary; they want to know whether today was worth it.
 
-**Secondary (decided 2026-12-16, not built yet):** the **Pendamping**, someone the owner chooses to show their books to: a child or relative who helps with the bookkeeping, a UMKM mentor from the local office, or a bank officer during a KUR application. They only read what the owner explicitly shares and can leave notes and suggest lessons; they never change the cash book.
+**Secondary (decided 2026-12-16, built 2026-12-16):** the **Pendamping**, someone the owner chooses to show their books to: a child or relative who helps with the bookkeeping, a UMKM mentor from the local office, or a bank officer during a KUR application. They only read what the owner explicitly shares and can leave notes and suggest lessons; they never change the cash book.
 
-**Operator (decided 2026-12-16, not built yet):** the **Admin**, who runs the platform: lesson content (Belajar) and CRM (owner profiles, support tickets, announcements, aggregate statistics). The Admin never sees the contents of anyone's cash book.
+**Operator (decided 2026-12-16; lesson management built, CRM not built yet):** the **Admin**, who runs the platform: lesson content (Belajar) and CRM (owner profiles, support tickets, announcements, aggregate statistics). The Admin never sees the contents of anyone's cash book.
 
 Lecturers/assessors and portfolio reviewers see the product because of its project status (see Evidence on Hand), but the design serves the owner, not them.
 
@@ -64,7 +64,7 @@ Four confirmed differentiators, held together:
   2. its amount is an outlier: more than 10x the median amount of the user's existing entries of the same type (income or expense), and only when the user has at least 5 such entries.
   A draft can be edited ("Ubah", which saves it) or discarded, and the bubble says in plain words why it needs a check.
 - Tab labels: Catat / Buku Kas / Belajar (see Constraints).
-- **Roles (decided 2026-12-16, not built yet): Pemilik, Pendamping, Admin.** Full spec in `.bayen/specs/roles.md`.
+- **Roles (decided 2026-12-16; Pemilik, Pendamping and Admin lesson management built, Admin CRM not built yet): Pemilik, Pendamping, Admin.** Full spec in `.bayen/specs/roles.md`.
   - **Pemilik:** full control of their own cash book; decides whether, with whom, for which date range, and until when a report is shared, and can revoke it at any time.
   - **Pendamping:** reads only the report snapshots shared with them, leaves notes, suggests lessons. Never edits.
   - **Admin:** manages lessons (draft, check, publish, with source and last-checked date) and CRM (profiles, tickets, announcements, aggregate statistics). **No role, Admin included, can read the contents of a cash book** that was not shared with it.
