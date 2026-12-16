@@ -36,14 +36,14 @@ test("pemilik shares a 7-day report, handles unknown pendamping email, and revok
     await page.getByLabel("Deskripsi Transaksi").fill("Jualan ayam E2E");
     await page.getByLabel("Nominal").fill("150000");
     await page.getByLabel("Tipe").selectOption("pemasukan");
-    await page.getByLabel("Kategori").selectOption("penjualan");
+    await page.locator("#manual-cat").selectOption("penjualan");
     await page.getByRole("button", { name: "Simpan" }).click();
 
     await page.getByRole("button", { name: "Tambah Transaksi Manual" }).click();
     await page.getByLabel("Deskripsi Transaksi").fill("Beli gas E2E");
     await page.getByLabel("Nominal").fill("45000");
     await page.getByLabel("Tipe").selectOption("pengeluaran");
-    await page.getByLabel("Kategori").selectOption("operasional");
+    await page.locator("#manual-cat").selectOption("operasional");
     await page.getByRole("button", { name: "Simpan" }).click();
 
     // 3. Return to Ringkasan and open the share panel
@@ -53,7 +53,7 @@ test("pemilik shares a 7-day report, handles unknown pendamping email, and revok
     // 4. Sharing to an unregistered email shows the server not-registered message
     await page.getByLabel("Email pendamping").fill(missingEmail);
     await page.getByRole("button", { name: "7 hari terakhir" }).click();
-    await page.getByRole("button", { name: "7 hari", exact: true }).click();
+    await page.getByRole("group", { name: "Berlaku selama" }).getByRole("button", { name: "7 hari", exact: true }).click();
     await expect(page.getByText("Yang akan dikirim")).toBeVisible();
     await expect(page.getByText(/Pendamping hanya bisa membaca/)).toBeVisible();
 
@@ -65,7 +65,7 @@ test("pemilik shares a 7-day report, handles unknown pendamping email, and revok
     // 5. Share "7 hari terakhir" for 7 days with the registered pendamping email
     await page.getByLabel("Email pendamping").fill(pendampingEmail);
     await page.getByRole("button", { name: "7 hari terakhir" }).click();
-    await page.getByRole("button", { name: "7 hari", exact: true }).click();
+    await page.getByRole("group", { name: "Berlaku selama" }).getByRole("button", { name: "7 hari", exact: true }).click();
     await page.getByRole("button", { name: "Bagikan laporan" }).click();
 
     await expect(page.getByText(/Laporan berhasil dibagikan/)).toBeVisible({ timeout: 15_000 });

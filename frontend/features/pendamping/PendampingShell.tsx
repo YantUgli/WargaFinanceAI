@@ -48,10 +48,14 @@ export default function PendampingShell({ ownerName, email, children }: Pendampi
     setLoggingOut(true);
     try {
       await logoutUser();
+      // Keep loggingOutRef set: the role guard above must not send us to /login
+      // while the landing page is loading.
       router.replace("/");
       router.refresh();
-    } finally {
+    } catch (err) {
       loggingOutRef.current = false;
+      throw err;
+    } finally {
       setLoggingOut(false);
     }
   };
