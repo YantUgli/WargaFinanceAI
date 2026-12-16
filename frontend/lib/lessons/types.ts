@@ -1,5 +1,33 @@
 import type { Module } from "@/features/education/types";
 
+export type LessonStatus = "draft" | "published" | "archived";
+
+/**
+ * Row shape for `public.lessons`.
+ */
+export interface LessonRow {
+  id: string;
+  sort_order: number;
+  status: LessonStatus;
+  published_version_id: string | null;
+  segments: string[];
+  updated_at: string;
+}
+
+/**
+ * Row shape for `public.lesson_versions`.
+ */
+export interface LessonVersionRow {
+  id: string;
+  lesson_id: string;
+  content: unknown;
+  sources: string[];
+  checked_at: string | null;
+  note: string | null;
+  author_id: string | null;
+  created_at: string;
+}
+
 /**
  * Row contract for the Supabase `published_lessons` view (spec §4).
  */

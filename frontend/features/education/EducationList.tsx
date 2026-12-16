@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useEffect, useId, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, ChevronDown, CircleAlert, PlayCircle, Search } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { ArrowRight, Check, Search } from "lucide-react";
 import { useChatStore } from "../chat/chatStore";
 import { computeTotals } from "@/lib/ledger";
 import { consecutiveDays, localISODate } from "@/lib/period";
@@ -10,6 +10,7 @@ import PanelLayout from "../workspace/PanelLayout";
 import GuillocheLine from "../workspace/GuillocheLine";
 import { BUNDLED_MODULES } from "@/lib/lessons/bundled";
 import { useLessons } from "@/lib/lessons/useLessons";
+import ModuleDetail, { LessonOutlineField } from "./ModuleDetail";
 import type { Module } from "./types";
 
 export type { Module, SubMateri } from "./types";
@@ -72,15 +73,10 @@ export default function EducationList() {
   }, []);
 
   const [viewState, setViewState] = useState<ViewState>("catalog");
-  const [outlineOpen, setOutlineOpen] = useState(false);
   const [selectedModuleId, setSelectedModuleId] = useState<string>("lit-dasar");
   const [activeStepIdx, setActiveStepIdx] = useState<number>(0);
-  const [selectedYt, setSelectedYt] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedDiff, setSelectedDiff] = useState<Difficulty>("Semua");
-  const [selectedAns, setSelectedAns] = useState<number | null>(null);
-  const [quizSubmitted, setQuizSubmitted] = useState<boolean>(false);
-  const quizName = useId();
 
   // Business figures only: capital injections and prive are not income/costs
   const { pemasukan: totalPemasukanVal, pengeluaran: totalPengeluaranVal } = computeTotals(transactions);
@@ -124,9 +120,6 @@ export default function EducationList() {
   const recommendation = getRecommendation();
   const recommendedModule = modules.find((m) => m.id === recommendation.moduleSuggestId);
   const currentModule = modules.find((m) => m.id === selectedModuleId) || modules[0];
-  const stepCount = currentModule.subMateris.length + 1; // lessons + the practice quiz
-  const onQuiz = activeStepIdx >= currentModule.subMateris.length;
-  const quizCorrect = selectedAns === currentModule.practiceScenario.correctIndex;
 
   const totalModules = modules.length;
   const finishedCount = modules.filter((m) => completedQuizzes[m.id]).length;
@@ -134,30 +127,14 @@ export default function EducationList() {
   const streak = consecutiveDays(learningDays, localISODate());
   const userCategory = user?.category?.trim() ?? "";
 
-  const resetQuiz = () => {
-    setSelectedAns(null);
-    setQuizSubmitted(false);
-  };
-
   const openModule = (id: string, state: ViewState = "detail") => {
     setSelectedModuleId(id);
     setViewState(state);
     setActiveStepIdx(0);
-    resetQuiz();
-    setSelectedYt(null);
-    setOutlineOpen(false);
   };
 
   const goToStep = (idx: number) => {
     setActiveStepIdx(idx);
-    resetQuiz();
-    setOutlineOpen(false);
-  };
-
-  const handleSubmitQuiz = () => {
-    if (selectedAns === null) return;
-    setQuizSubmitted(true);
-    if (selectedAns === currentModule.practiceScenario.correctIndex) markPassed(currentModule.id);
   };
 
   const filteredModules = modules.filter((m) => {
@@ -168,8 +145,6 @@ export default function EducationList() {
 
   const primaryButton =
     "inline-flex h-12 items-center justify-center gap-2 rounded-control bg-accent-belajar px-5 text-base font-semibold text-on-accent hover:bg-accent-belajar-deep";
-  const secondaryButton =
-    "inline-flex h-12 items-center justify-center gap-2 rounded-control border border-line-strong px-5 text-base font-semibold text-ink hover:bg-surface-sunk";
 
   // ---------- Field (brown denomination) ----------
   const catalogField = (
@@ -200,74 +175,14 @@ export default function EducationList() {
   );
 
   const lessonField = (
-    <div className="flex flex-col gap-4">
-      <button
-        type="button"
-        onClick={() => setViewState("detail")}
-        className="-ml-2 inline-flex h-11 items-center gap-2 self-start rounded-control px-2 text-base font-semibold hover:bg-white/15"
-      >
-        <ArrowLeft aria-hidden="true" className="h-5 w-5" />
-        Kembali ke Detail
-      </button>
-      <h1 className="text-xl font-bold leading-snug">{currentModule.title}</h1>
-      <div className="flex flex-col gap-2">
-        <p className="text-base text-on-accent-muted">
-          {onQuiz ? "Latihan Praktik Terakhir" : `Langkah ${activeStepIdx + 1} dari ${stepCount}`}
-        </p>
-        <GuillocheLine fill={(activeStepIdx + 1) / stepCount} />
-      </div>
-      <button
-        type="button"
-        onClick={() => setOutlineOpen((o) => !o)}
-        aria-expanded={outlineOpen}
-        aria-controls="lesson-outline"
-        className="flex h-11 items-center justify-between rounded-control border border-white/50 px-3 text-base font-semibold lg:hidden"
-      >
-        Daftar materi
-        <ChevronDown aria-hidden="true" className={`h-5 w-5 motion-safe:transition-transform ${outlineOpen ? "rotate-180" : ""}`} />
-      </button>
-      <nav id="lesson-outline" aria-label="Daftar materi" className={`${outlineOpen ? "block" : "hidden"} lg:block`}>
-        <ol className="flex flex-col gap-1">
-          {currentModule.subMateris.map((sub, idx) => {
-            const isCurrent = activeStepIdx === idx;
-            const isPassed = idx < activeStepIdx;
-            return (
-              <li key={idx}>
-                <button
-                  type="button"
-                  onClick={() => goToStep(idx)}
-                  aria-current={isCurrent ? "step" : undefined}
-                  className={`flex min-h-11 w-full items-start gap-3 rounded-control px-3 py-2.5 text-left text-base ${
-                    isCurrent ? "bg-surface-raised text-accent-belajar-deep font-semibold" : "hover:bg-white/15"
-                  }`}
-                >
-                  <span className="amount w-5 shrink-0 text-amount-note">
-                    {isPassed ? <Check aria-label="Selesai" className="h-5 w-5" /> : idx + 1}
-                  </span>
-                  <span>{sub.title}</span>
-                </button>
-              </li>
-            );
-          })}
-          <li>
-            <button
-              type="button"
-              onClick={() => goToStep(currentModule.subMateris.length)}
-              aria-current={onQuiz ? "step" : undefined}
-              className={`flex min-h-11 w-full items-start gap-3 rounded-control px-3 py-2.5 text-left text-base ${
-                onQuiz ? "bg-surface-raised text-accent-belajar-deep font-semibold" : "hover:bg-white/15"
-              }`}
-            >
-              <span className="amount w-5 shrink-0 text-amount-note">
-                {completedQuizzes[currentModule.id] ? <Check aria-label="Lulus" className="h-5 w-5" /> : stepCount}
-              </span>
-              <span>Latihan Studi Kasus</span>
-            </button>
-          </li>
-        </ol>
-        <p className="mt-4 text-sm text-on-accent-muted">Lulus Kuis = Klaim Lencana Usaha</p>
-      </nav>
-    </div>
+    <LessonOutlineField
+      module={currentModule}
+      activeStepIdx={activeStepIdx}
+      isPassed={!!completedQuizzes[currentModule.id]}
+      onBackToDetail={() => setViewState("detail")}
+      onSelectStep={goToStep}
+      variant="sidebar"
+    />
   );
 
   // ---------- Content ----------
@@ -382,215 +297,28 @@ export default function EducationList() {
     </div>
   );
 
-  const detail = (
-    <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 pb-10 pt-4 lg:px-10 lg:pt-8">
-      <button
-        type="button"
-        onClick={() => setViewState("catalog")}
-        className="-ml-2 inline-flex h-11 items-center gap-2 self-start rounded-control px-2 text-base font-semibold text-accent-belajar hover:bg-accent-belajar-tint"
-      >
-        <ArrowLeft aria-hidden="true" className="h-5 w-5" />
-        Kembali ke Katalog Kelas
-      </button>
-      <div className="flex flex-col gap-2">
-        <p className="text-sm text-ink-muted">
-          {currentModule.difficulty} · {currentModule.duration} Total Belajar
-        </p>
-        <h2 className="text-2xl font-bold leading-tight">{currentModule.title}</h2>
-        <p className="max-w-[65ch] text-base leading-relaxed">{currentModule.description}</p>
-      </div>
-      <div className="grid gap-6 md:grid-cols-2">
-        <section aria-labelledby="capaian-title">
-          <h3 id="capaian-title" className="text-lg font-bold">
-            Target Capaian Belajar
-          </h3>
-          <ul className="mt-2 flex flex-col gap-2">
-            {currentModule.targetCapaian.map((item, index) => (
-              <li key={index} className="flex items-start gap-2 text-base">
-                <Check aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-income" />
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-        <section aria-labelledby="urutan-title">
-          <h3 id="urutan-title" className="text-lg font-bold">
-            Urutan Materi
-          </h3>
-          <ol className="mt-2 flex flex-col gap-2">
-            {currentModule.learningPath.map((step, index) => (
-              <li key={index} className="flex items-baseline gap-3 text-base">
-                <span className="amount w-5 shrink-0 text-amount-note text-accent-belajar">{index + 1}</span>
-                <span>{step}</span>
-              </li>
-            ))}
-          </ol>
-        </section>
-      </div>
-      <div className="flex flex-col gap-3 border-t border-line pt-5 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-base">
-          <span className="text-ink-muted">Status Progres Anda: </span>
-          <span className="font-semibold">
-            {completedQuizzes[currentModule.id]
-              ? `Lulus kuis · Lencana ${currentModule.badgeName}`
-              : "Belum lulus kuis"}
-          </span>
-        </p>
-        <button type="button" onClick={() => openModule(currentModule.id, "active-learning")} className={primaryButton}>
-          Belajar Sekarang
-          <ArrowRight aria-hidden="true" className="h-5 w-5" />
-        </button>
-      </div>
-    </div>
-  );
-
-  const sub = currentModule.subMateris[activeStepIdx];
-  const lesson = (
-    <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 pb-10 pt-6 lg:px-10 lg:pt-8">
-      {!onQuiz ? (
-        <article aria-labelledby="materi-title" className="flex flex-col gap-4">
-          <h2 id="materi-title" className="text-2xl font-bold leading-tight">
-            {sub.title}
-          </h2>
-          <p className="max-w-[65ch] text-lg leading-relaxed text-ink-muted">{sub.shortIntro}</p>
-          <div className="max-w-[65ch] whitespace-pre-wrap text-base leading-relaxed">{sub.body}</div>
-
-          {currentModule.youtubeId && activeStepIdx === 0 && (
-            <section aria-labelledby="video-title" className="flex max-w-xl flex-col gap-3 rounded-sheet bg-surface-raised p-4">
-              <div>
-                <h3 id="video-title" className="text-base font-bold">
-                  {currentModule.youtubeTitle}
-                </h3>
-                <p className="text-sm text-ink-muted">Video tutorial terpilih dari kreator keuangan digital</p>
-              </div>
-              {selectedYt ? (
-                <div className="relative h-0 overflow-hidden rounded-control pb-[56.25%]">
-                  <iframe
-                    src={
-                      currentModule.youtubeId.includes("?")
-                        ? `https://www.youtube.com/embed/${currentModule.youtubeId}&autoplay=1`
-                        : `https://www.youtube.com/embed/${currentModule.youtubeId}?autoplay=1`
-                    }
-                    title={currentModule.youtubeTitle || "Video tutorial"}
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
-                    className="absolute left-0 top-0 h-full w-full border-0"
-                  />
-                </div>
-              ) : (
-                <button type="button" onClick={() => setSelectedYt(currentModule.youtubeId!)} className={secondaryButton}>
-                  <PlayCircle aria-hidden="true" className="h-5 w-5" />
-                  Tonton Video Tutorial Kelas
-                </button>
-              )}
-            </section>
-          )}
-        </article>
-      ) : (
-        <article aria-labelledby="kuis-title" className="flex flex-col gap-4">
-          <h2 id="kuis-title" className="text-2xl font-bold leading-tight">
-            {currentModule.practiceScenario.title}
-          </h2>
-          <p className="max-w-[65ch] rounded-sheet bg-surface-sunk p-4 text-base leading-relaxed">
-            {currentModule.practiceScenario.instructions}
-          </p>
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 text-lg font-bold">{currentModule.practiceScenario.question}</legend>
-            {currentModule.practiceScenario.options.map((opt, oIdx) => {
-              const isSelected = selectedAns === oIdx;
-              const isCorrectOption = oIdx === currentModule.practiceScenario.correctIndex;
-              const state = !quizSubmitted
-                ? isSelected
-                  ? "border-accent-belajar bg-accent-belajar-tint"
-                  : "border-line-strong bg-surface-raised hover:border-accent-belajar"
-                : isCorrectOption
-                  ? "border-income bg-income-tint"
-                  : isSelected
-                    ? "border-expense bg-expense-tint"
-                    : "border-line bg-surface-raised text-ink-muted";
-              return (
-                <label
-                  key={oIdx}
-                  className={`flex min-h-12 items-start gap-3 rounded-control border-[1.5px] p-4 text-base has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink ${state}`}
-                >
-                  <input
-                    type="radio"
-                    name={quizName}
-                    value={oIdx}
-                    checked={isSelected}
-                    disabled={quizSubmitted}
-                    onChange={() => setSelectedAns(oIdx)}
-                    className="mt-1 h-5 w-5 shrink-0 accent-[var(--color-accent-belajar)]"
-                  />
-                  <span className="flex-1">
-                    <span className="font-bold">{String.fromCharCode(65 + oIdx)}.</span> {opt}
-                  </span>
-                  {quizSubmitted && isCorrectOption && <Check aria-label="Jawaban benar" className="mt-0.5 h-5 w-5 shrink-0 text-income" />}
-                  {quizSubmitted && isSelected && !isCorrectOption && (
-                    <CircleAlert aria-label="Jawaban Anda" className="mt-0.5 h-5 w-5 shrink-0 text-expense" />
-                  )}
-                </label>
-              );
-            })}
-          </fieldset>
-
-          {quizSubmitted && (
-            <div role="status" className={`rounded-sheet p-4 ${quizCorrect ? "bg-income-tint" : "bg-expense-tint"}`}>
-              <p className={`text-lg font-bold ${quizCorrect ? "text-income" : "text-expense"}`}>
-                {quizCorrect ? "Jawaban Anda Benar!" : "Ups, Jawaban Kurang Tepat. Mari Coba Lagi!"}
-              </p>
-              {quizCorrect && <p className="mt-1 text-base leading-relaxed">{currentModule.practiceScenario.explanation}</p>}
-            </div>
-          )}
-        </article>
-      )}
-
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
-        <button
-          type="button"
-          onClick={() => goToStep(activeStepIdx - 1)}
-          disabled={activeStepIdx === 0}
-          className={`${secondaryButton} disabled:invisible`}
-        >
-          <ArrowLeft aria-hidden="true" className="h-5 w-5" />
-          Kembali
-        </button>
-        {!onQuiz ? (
-          <button type="button" onClick={() => goToStep(activeStepIdx + 1)} className={primaryButton}>
-            Selanjutnya
-            <ArrowRight aria-hidden="true" className="h-5 w-5" />
-          </button>
-        ) : !quizSubmitted ? (
-          <button type="button" onClick={handleSubmitQuiz} disabled={selectedAns === null} className={`${primaryButton} disabled:bg-surface-sunk disabled:text-ink-muted`}>
-            Kirim Jawaban
-          </button>
-        ) : quizCorrect ? (
-          <button
-            type="button"
-            onClick={() => {
-              setViewState("catalog");
-              resetQuiz();
-            }}
-            className={primaryButton}
-          >
-            Selesai, Kembali ke Katalog
-          </button>
-        ) : (
-          <button type="button" onClick={resetQuiz} className={primaryButton}>
-            Coba Lagi
-          </button>
-        )}
-      </div>
-    </div>
-  );
-
   return (
     <PanelLayout
       mode="page"
       fieldLabel={viewState === "active-learning" ? "Materi berjalan" : "Progres belajar"}
       field={viewState === "active-learning" ? lessonField : catalogField}
     >
-      {viewState === "catalog" ? catalog : viewState === "detail" ? detail : lesson}
+      {viewState === "catalog" ? (
+        catalog
+      ) : (
+        <ModuleDetail
+          key={currentModule.id}
+          module={currentModule}
+          isPassed={!!completedQuizzes[currentModule.id]}
+          onQuizPass={markPassed}
+          onBack={() => setViewState("catalog")}
+          view={viewState === "active-learning" ? "active-learning" : "detail"}
+          onViewChange={setViewState}
+          stepIndex={activeStepIdx}
+          onStepChange={setActiveStepIdx}
+          standalone={false}
+        />
+      )}
     </PanelLayout>
   );
 }
