@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
-import { Pencil, Plus, Search, Trash2 } from "lucide-react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { Pencil, Plus, Search, Share2, Trash2 } from "lucide-react";
 import { useChatStore, Transaction } from "../chat/chatStore";
 import TransactionEditForm from "../chat/TransactionEditForm";
 import { categoryLabel, computeTotals, isPersonalWithdrawal, type TxType } from "@/lib/ledger";
@@ -19,6 +19,15 @@ import PanelLayout from "../workspace/PanelLayout";
 import LembarHariIni from "../workspace/LembarHariIni";
 import Amount from "../workspace/Amount";
 import { cashAdvice } from "@/lib/advice";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
+import type { ReportNoteRow } from "@/lib/reports/types";
+import {
+  listMyReports,
+  listNotes,
+  type OwnerSharedReportSummary,
+} from "../reports/ownerReportsApi";
+import ShareReportPanel from "../reports/ShareReportPanel";
+import SharedReportsList from "../reports/SharedReportsList";
 
 const UNDO_WINDOW_MS = 6000;
 
@@ -76,6 +85,77 @@ export default function DashboardUI() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [undoItem, setUndoItem] = useState<{ tx: Transaction; index: number } | null>(null);
   const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Sharing reports with Pendamping
+  const [showSharePanel, setShowSharePanel] = useState(false);
+  const [isOnline, setIsOnline] = useState(true);
+  const [sharedReports, setSharedReports] = useState<OwnerSharedReportSummary[]>([]);
+  const [notesByReportId, setNotesByReportId] = useState<Record<string, ReportNoteRow[]>>({});
+  const [reportsLoading, setReportsLoading] = useState(false);
+  const [reportsError, setReportsError] = useState("");
+  const supabaseConfigured = isSupabaseConfigured();
+  const canUseShare = Boolean(user && !user.isDemo && supabaseConfigured);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    setIsOnline(navigator.onLine);
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, []);
+
+  const loadSharedReports = useCallback(async () => {
+    if (!canUseShare || !isOnline) return;
+    setReportsLoading(true);
+    setReportsError("");
+
+    const reportsRes = await listMyReports();
+    if (reportsRes.error !== undefined) {
+      setReportsLoading(false);
+      setReportsError(reportsRes.error);
+      return;
+    }
+
+    const reports = reportsRes.data;
+    setSharedReports(reports);
+
+    if (reports.length === 0) {
+      setNotesByReportId({});
+      setReportsLoading(false);
+      return;
+    }
+
+    const notesRes = await listNotes(reports.map((r) => r.id));
+    if (notesRes.error !== undefined) {
+      setReportsLoading(false);
+      return;
+    }
+
+    const grouped: Record<string, ReportNoteRow[]> = {};
+    for (const note of notesRes.data) {
+      (grouped[note.report_id] ||= []).push(note);
+    }
+    setNotesByReportId(grouped);
+    setReportsLoading(false);
+  }, [canUseShare, isOnline]);
+
+  useEffect(() => {
+    if (!canUseShare) {
+      setSharedReports([]);
+      setNotesByReportId({});
+      setReportsError("");
+      setReportsLoading(false);
+      setShowSharePanel(false);
+      return;
+    }
+    if (!isOnline) return;
+    void loadSharedReports();
+  }, [canUseShare, isOnline, user?.email, loadSharedReports]);
 
   useEffect(() => {
     return () => {
@@ -399,6 +479,93 @@ export default function DashboardUI() {
                   {line}
                 </p>
               ))}
+            </section>
+
+            <section aria-labelledby="bagikan-title" className="flex flex-col gap-4">
+              {user?.isDemo ? (
+                <>
+                  <h2 id="bagikan-title" className="text-xl font-bold">
+                    Bagikan ke pendamping
+                  </h2>
+                  <p className="rounded-sheet bg-surface-raised p-4 text-base text-ink-muted">
+                    Mode demo tidak bisa membagikan laporan. Daftar atau masuk dengan akun Anda untuk mencoba fitur ini.
+                  </p>
+                </>
+              ) : !supabaseConfigured ? (
+                <>
+                  <h2 id="bagikan-title" className="text-xl font-bold">
+                    Bagikan ke pendamping
+                  </h2>
+                  <p className="rounded-sheet bg-surface-raised p-4 text-base text-ink-muted">
+                    Fitur berbagi laporan ke pendamping belum tersedia saat ini.
+                  </p>
+                </>
+              ) : !isOnline ? (
+                <>
+                  <h2 id="bagikan-title" className="text-xl font-bold">
+                    Bagikan ke pendamping
+                  </h2>
+                  <p className="rounded-sheet bg-surface-raised p-4 text-base text-ink-muted">
+                    Sedang offline. Sambungkan ke internet untuk membagikan laporan atau melihat catatan pendamping.
+                  </p>
+                  {sharedReports.length > 0 && (
+                    <SharedReportsList
+                      reports={sharedReports}
+                      notesByReportId={notesByReportId}
+                      loading={reportsLoading}
+                      loadError={reportsError}
+                      isOnline={isOnline}
+                      onRetry={() => void loadSharedReports()}
+                      onRevoked={(updated) =>
+                        setSharedReports((prev) => prev.map((r) => (r.id === updated.id ? updated : r)))
+                      }
+                    />
+                  )}
+                </>
+              ) : (
+                <>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h2 id="bagikan-title" className="text-xl font-bold">
+                      Laporan untuk pendamping
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => setShowSharePanel((v) => !v)}
+                      aria-expanded={showSharePanel}
+                      aria-controls="share-report-form"
+                      className="flex h-12 w-full items-center justify-center gap-2 rounded-control bg-accent-bukukas px-4 text-base font-semibold text-on-accent hover:bg-accent-bukukas-deep sm:w-auto"
+                    >
+                      <Share2 aria-hidden="true" className="h-5 w-5" />
+                      {showSharePanel ? "Tutup formulir" : "Bagikan ke pendamping"}
+                    </button>
+                  </div>
+
+                  {showSharePanel && user && (
+                    <ShareReportPanel
+                      entries={transactions}
+                      ownerName={user.ownerName}
+                      shopName={user.shopName}
+                      ownerEmail={user.email}
+                      onClose={() => setShowSharePanel(false)}
+                      onShared={(created) => {
+                        setSharedReports((prev) => [created, ...prev.filter((r) => r.id !== created.id)]);
+                      }}
+                    />
+                  )}
+
+                  <SharedReportsList
+                    reports={sharedReports}
+                    notesByReportId={notesByReportId}
+                    loading={reportsLoading}
+                    loadError={reportsError}
+                    isOnline={isOnline}
+                    onRetry={() => void loadSharedReports()}
+                    onRevoked={(updated) =>
+                      setSharedReports((prev) => prev.map((r) => (r.id === updated.id ? updated : r)))
+                    }
+                  />
+                </>
+              )}
             </section>
           </div>
         ) : (
