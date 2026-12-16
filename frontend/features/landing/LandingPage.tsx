@@ -8,7 +8,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Check, X } from "lucide-react";
 import { useChatStore } from "../chat/chatStore";
 import UserBubble from "../chat/UserBubble";
@@ -17,9 +16,7 @@ import Amount from "../workspace/Amount";
 import GuillocheLine from "../workspace/GuillocheLine";
 import LembarHariIni from "../workspace/LembarHariIni";
 import { categoryLabel, computeTotals, type LedgerEntry } from "@/lib/ledger";
-import { DEMO_EMAIL } from "@/lib/userStorage";
 
-const DEMO_PASSWORD = "pass123";
 const REPO_URL = "https://github.com/YantUgli/WargaFinanceAI";
 
 // The quiz is the practice case of "Penetapan Harga Jual & HPP"
@@ -325,11 +322,9 @@ function HppQuiz() {
 const ACTION_BAR_CLEARANCE = 96;
 
 export default function LandingPage() {
-  const router = useRouter();
   const heroEndRef = useRef<HTMLDivElement>(null);
   const closingRef = useRef<HTMLElement>(null);
   const [showStickyCta, setShowStickyCta] = useState(false);
-  const [demoError, setDemoError] = useState<string | null>(null);
 
   // Show mobile sticky CTA only after the hero leaves view AND before the closing CTA enters view,
   // so it never duplicates an on-screen "Daftar gratis" button.
@@ -357,18 +352,12 @@ export default function LandingPage() {
     };
   }, []);
 
-  const { loginUser } = useChatStore();
+  const { startDemo } = useChatStore();
 
-  // Signs in to the demo account; the home page then shows the workspace
+  // Opens local demo mode with sample data; no network request
   const openDemo = () => {
-    setDemoError(null);
-    const res = loginUser(DEMO_EMAIL, DEMO_PASSWORD);
-    if (res && res.success) {
-      window.scrollTo(0, 0);
-    } else {
-      setDemoError("Akun contoh belum bisa dibuka otomatis. Silakan masuk lewat halaman Masuk.");
-      router.push("/login");
-    }
+    startDemo();
+    window.scrollTo(0, 0);
   };
 
   return (
@@ -467,17 +456,12 @@ export default function LandingPage() {
                   Daftar gratis
                 </Link>
                 <button type="button" onClick={openDemo} className={secondaryButtonOnPaper}>
-                  Coba akun contoh
+                  Coba demo
                 </button>
               </div>
               <p className="mt-2.5 hidden text-sm text-ink-muted lg:block">
-                Akun contoh “Ayam Geprek Berkah” sudah berisi data contoh. Tidak perlu daftar.
+                Mode demo “Ayam Geprek Berkah” sudah berisi data contoh. Tidak perlu daftar.
               </p>
-              {demoError && (
-                <p role="alert" className="mt-2 hidden text-sm font-semibold text-expense lg:block">
-                  {demoError}
-                </p>
-              )}
             </div>
 
             {/* Visual anchor: appears immediately under headline+lead on mobile to attract attention above the fold */}
@@ -490,17 +474,12 @@ export default function LandingPage() {
                   Daftar gratis
                 </Link>
                 <button type="button" onClick={openDemo} className={`${secondaryButtonOnPaper} px-3 text-[15px]`}>
-                  Coba akun contoh
+                  Coba demo
                 </button>
               </div>
               <p className="text-center text-xs text-ink-muted sm:text-left sm:text-sm">
-                Akun contoh “Ayam Geprek Berkah” sudah berisi data contoh. Tidak perlu daftar.
+                Mode demo “Ayam Geprek Berkah” sudah berisi data contoh. Tidak perlu daftar.
               </p>
-              {demoError && (
-                <p role="alert" className="text-center text-sm font-semibold text-expense sm:text-left">
-                  {demoError}
-                </p>
-              )}
             </div>
           </div>
         </section>
@@ -743,11 +722,11 @@ export default function LandingPage() {
                 onClick={openDemo}
                 className="inline-flex h-12 items-center justify-center rounded-control border-[1.5px] border-on-accent px-6 text-base font-semibold text-on-accent transition-colors hover:bg-white/15"
               >
-                Coba akun contoh
+                Coba demo
               </button>
             </div>
             <p className="text-sm text-on-accent-muted">
-              Akun contoh “Ayam Geprek Berkah” sudah berisi data contoh. Tidak perlu daftar.
+              Mode demo “Ayam Geprek Berkah” sudah berisi data contoh. Tidak perlu daftar.
             </p>
           </div>
         </section>

@@ -3,11 +3,12 @@
 import React, { useEffect, useRef, useState } from "react";
 import { LogOut, UserRound, X } from "lucide-react";
 import type { User } from "../chat/chatStore";
+import { getBrowserSupabase } from "@/lib/supabase/client";
 
 interface ProfileMenuProps {
   user: User;
   isDemo: boolean;
-  onLogout: () => void;
+  onLogout: () => void | Promise<void>;
 }
 
 // Profile sheet in the top bar, away from the frequent controls at the
@@ -15,6 +16,7 @@ interface ProfileMenuProps {
 export default function ProfileMenu({ user, isDemo, onLogout }: ProfileMenuProps) {
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const logoutRef = useRef<HTMLButtonElement | null>(null);
@@ -102,13 +104,23 @@ export default function ProfileMenu({ user, isDemo, onLogout }: ProfileMenuProps
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    close(false);
-                    onLogout();
+                  disabled={loggingOut}
+                  onClick={async () => {
+                    setLoggingOut(true);
+                    try {
+                      if (onLogout) {
+                        await onLogout();
+                      } else if (!isDemo) {
+                        await getBrowserSupabase()?.auth.signOut();
+                      }
+                    } finally {
+                      setLoggingOut(false);
+                      close(false);
+                    }
                   }}
-                  className="h-11 rounded-control bg-expense px-4 text-base font-semibold text-on-accent hover:brightness-110"
+                  className="h-11 rounded-control bg-expense px-4 text-base font-semibold text-on-accent hover:brightness-110 disabled:opacity-60"
                 >
-                  Keluar
+                  {loggingOut ? "Keluar..." : "Keluar"}
                 </button>
               </div>
             </div>
@@ -117,9 +129,9 @@ export default function ProfileMenu({ user, isDemo, onLogout }: ProfileMenuProps
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p id="profile-title" className="text-lg font-bold leading-snug">
-                    {user.shopName}
+                    {user.shopName || user.ownerName}
                   </p>
-                  <p className="text-base text-ink-muted">{user.ownerName}</p>
+                  {user.shopName && <p className="text-base text-ink-muted">{user.ownerName}</p>}
                 </div>
                 <button
                   ref={closeRef}
@@ -132,14 +144,18 @@ export default function ProfileMenu({ user, isDemo, onLogout }: ProfileMenuProps
                 </button>
               </div>
               <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-                <dt className="text-ink-muted">Usaha</dt>
-                <dd className="min-w-0">{user.category}</dd>
+                {user.category && (
+                  <>
+                    <dt className="text-ink-muted">Usaha</dt>
+                    <dd className="min-w-0">{user.category}</dd>
+                  </>
+                )}
                 <dt className="text-ink-muted">Email</dt>
                 <dd className="min-w-0 break-all">{user.email}</dd>
               </dl>
               {isDemo && (
                 <p className="rounded-control bg-surface-sunk px-3 py-2 text-sm text-ink">
-                  Akun contoh: semua catatan di dalamnya data contoh, bukan usaha sungguhan.
+                  Mode demo: semua catatan di dalamnya data contoh, bukan usaha sungguhan.
                 </p>
               )}
               <button

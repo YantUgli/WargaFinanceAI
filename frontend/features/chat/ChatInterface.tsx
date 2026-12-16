@@ -13,7 +13,6 @@ import { formatRupiah, formatShortDate, formatTypedAmount } from "@/lib/format";
 import PanelLayout from "../workspace/PanelLayout";
 import LembarHariIni from "../workspace/LembarHariIni";
 import Amount from "../workspace/Amount";
-import { isDemoAccount } from "@/lib/userStorage";
 
 const timeStamp = () => new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
 
@@ -346,7 +345,7 @@ export default function ChatInterface() {
         untung={todayTotals.untungBersih}
         target={targetIsSet ? targetLaba : null}
         noTargetNote="Target harian belum diatur"
-        note={isDemoAccount(user?.email) ? "Data contoh" : undefined}
+        note={user?.isDemo ? "Data contoh" : undefined}
       />
       {/* Desktop only: today's sum as one right-aligned column */}
       <dl className="hidden gap-2 border-t border-white/25 pt-5 text-base lg:grid lg:grid-cols-[1fr_auto]">

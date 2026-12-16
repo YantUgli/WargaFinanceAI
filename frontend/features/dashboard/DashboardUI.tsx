@@ -18,7 +18,6 @@ import { formatIndoDate, formatRupiah, formatTypedAmount } from "@/lib/format";
 import PanelLayout from "../workspace/PanelLayout";
 import LembarHariIni from "../workspace/LembarHariIni";
 import Amount from "../workspace/Amount";
-import { isDemoAccount } from "@/lib/userStorage";
 import { cashAdvice } from "@/lib/advice";
 
 const UNDO_WINDOW_MS = 6000;
@@ -220,7 +219,7 @@ export default function DashboardUI() {
         untung={totals.untungBersih}
         target={target}
         noTargetNote={period === "semua" ? "Tanpa target: mencakup semua tanggal" : "Target harian belum diatur"}
-        note={isDemoAccount(user?.email) ? "Data contoh" : undefined}
+        note={user?.isDemo ? "Data contoh" : undefined}
       />
 
       {/* Daily target: live formatted, with saved feedback */}

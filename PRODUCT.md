@@ -43,7 +43,7 @@ Four confirmed differentiators, held together:
 ## Capabilities and Constraints
 
 **Confirmed capabilities (web, `frontend/`):**
-- Logged-out landing page and client-side login/register (`/login`, `/register`; accounts in `localStorage`). Demo account: budi@wargafinance.com.
+- Logged-out landing page, Supabase Auth login/register (`/login`, `/register`) with role selection and role routing (`/`, `/pendamping`, `/admin`), and local demo mode ("Coba demo", seeded data under `budi@wargafinance.com`) replacing the local demo account.
 - Workspace with three tabs, kept as the structure: **Catat** (record by text), **Buku Kas** (today's profit vs target, totals, category breakdown, history grouped by day, manual entry and filtering), **Belajar** (five modules with lessons, a worked case, and a quiz).
 - `POST /api/chat` wraps Gemini (`gemini-2.5-flash-lite`) and falls back to a deterministic local parser; it also serves the Flutter client. The response carries `source: "ai" | "fallback"` so clients can tell which parser produced the entry.
 - AI-parsed entries are saved immediately and can be corrected in the chat bubble with "Ubah" / "Batalkan" (see Decisions). Low-confidence results are shown as a draft that must be confirmed with "Simpan".
@@ -73,6 +73,7 @@ Four confirmed differentiators, held together:
 - **Backend: Supabase (decided 2026-12-16).** Postgres with row-level security, Supabase Auth, a cloud project for development (no local Docker stack). The server never holds the cash book itself.
 
 **Still undecided:**
+- Email confirmation in production.
 - Decided and applied (2026-12-15) for the lesson content in `frontend/content/education.json`: the jargon replacement list, see `.bayen/jargon-education.md`.
 
 ## Brand Commitments

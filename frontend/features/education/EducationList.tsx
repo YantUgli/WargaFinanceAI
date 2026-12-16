@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, Check, ChevronDown, CircleAlert, PlayCircle, Sea
 import { useChatStore } from "../chat/chatStore";
 import { computeTotals } from "@/lib/ledger";
 import { consecutiveDays, localISODate } from "@/lib/period";
-import { userKey, readJSON, isDemoAccount } from "@/lib/userStorage";
+import { userKey, readJSON } from "@/lib/userStorage";
 import PanelLayout from "../workspace/PanelLayout";
 import GuillocheLine from "../workspace/GuillocheLine";
 import educationData from "../../content/education.json";
@@ -53,7 +53,7 @@ function useLearningProgress(email: string | null, isDemo: boolean) {
 
 export default function EducationList() {
   const { transactions, user } = useChatStore();
-  const isDemo = isDemoAccount(user?.email);
+  const isDemo = Boolean(user?.isDemo);
   const { completed: completedQuizzes, days: learningDays, markPassed } = useLearningProgress(user?.email ?? null, isDemo);
 
   const [viewState, setViewState] = useState<ViewState>("catalog");

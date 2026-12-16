@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
-import { openTab, registerFreshAccount } from "./helpers";
+import { openTab, startEmptyDemo } from "./helpers";
 
 type Module = {
   id: string;
@@ -16,7 +16,7 @@ const { options, correctIndex, explanation } = mod.practiceScenario;
 const wrongIndex = options.findIndex((_, i) => i !== correctIndex);
 
 test("a quiz can be failed, then passed, and the completion survives a reload", async ({ page }) => {
-  await registerFreshAccount(page);
+  await startEmptyDemo(page);
   await openTab(page, "Belajar");
 
   await page.getByRole("button", { name: mod.title, exact: true }).click();

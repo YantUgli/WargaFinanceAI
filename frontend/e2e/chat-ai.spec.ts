@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { openTab, registerFreshAccount, saveDailyTarget, sendChat } from "./helpers";
+import { openTab, saveDailyTarget, sendChat, startEmptyDemo } from "./helpers";
 
 test("an AI-parsed entry is saved at once, shows in Buku Kas, and Batalkan takes it back", async ({ page }) => {
   // Pretend Gemini answered: source "ai" means high confidence, so no draft
@@ -16,7 +16,7 @@ test("an AI-parsed entry is saved at once, shows in Buku Kas, and Batalkan takes
     });
   });
 
-  await registerFreshAccount(page);
+  await startEmptyDemo(page);
   await saveDailyTarget(page);
 
   await sendChat(page, "laku 12 porsi 240rb");
