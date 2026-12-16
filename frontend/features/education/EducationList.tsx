@@ -8,13 +8,13 @@ import { consecutiveDays, localISODate } from "@/lib/period";
 import { userKey, readJSON } from "@/lib/userStorage";
 import PanelLayout from "../workspace/PanelLayout";
 import GuillocheLine from "../workspace/GuillocheLine";
-import educationData from "../../content/education.json";
+import { BUNDLED_MODULES } from "@/lib/lessons/bundled";
+import { useLessons } from "@/lib/lessons/useLessons";
 import type { Module } from "./types";
 
 export type { Module, SubMateri } from "./types";
-
-// Lesson content lives in frontend/content/education.json so the Flutter app can bundle the same file.
-export const EDUCATION_MODULES = educationData as Module[];
+export { BUNDLED_MODULES };
+export const EDUCATION_MODULES = BUNDLED_MODULES;
 
 const LEGACY_QUIZ_KEY = "wargafinance_quizzes_completed";
 const DIFFICULTIES = ["Semua", "Pemula", "Menengah", "Lanjutan"] as const;
@@ -55,6 +55,21 @@ export default function EducationList() {
   const { transactions, user } = useChatStore();
   const isDemo = Boolean(user?.isDemo);
   const { completed: completedQuizzes, days: learningDays, markPassed } = useLearningProgress(user?.email ?? null, isDemo);
+  const { modules, segmentsById, source } = useLessons();
+  const [isOnline, setIsOnline] = useState(true);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    setIsOnline(navigator.onLine);
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, []);
 
   const [viewState, setViewState] = useState<ViewState>("catalog");
   const [outlineOpen, setOutlineOpen] = useState(false);
@@ -107,13 +122,17 @@ export default function EducationList() {
   };
 
   const recommendation = getRecommendation();
-  const currentModule = EDUCATION_MODULES.find((m) => m.id === selectedModuleId) || EDUCATION_MODULES[0];
+  const recommendedModule = modules.find((m) => m.id === recommendation.moduleSuggestId);
+  const currentModule = modules.find((m) => m.id === selectedModuleId) || modules[0];
   const stepCount = currentModule.subMateris.length + 1; // lessons + the practice quiz
   const onQuiz = activeStepIdx >= currentModule.subMateris.length;
   const quizCorrect = selectedAns === currentModule.practiceScenario.correctIndex;
 
-  const finishedCount = EDUCATION_MODULES.filter((m) => completedQuizzes[m.id]).length;
+  const totalModules = modules.length;
+  const finishedCount = modules.filter((m) => completedQuizzes[m.id]).length;
+  const progressFill = totalModules > 0 ? finishedCount / totalModules : 0;
   const streak = consecutiveDays(learningDays, localISODate());
+  const userCategory = user?.category?.trim() ?? "";
 
   const resetQuiz = () => {
     setSelectedAns(null);
@@ -141,7 +160,7 @@ export default function EducationList() {
     if (selectedAns === currentModule.practiceScenario.correctIndex) markPassed(currentModule.id);
   };
 
-  const filteredModules = EDUCATION_MODULES.filter((m) => {
+  const filteredModules = modules.filter((m) => {
     const q = searchQuery.toLowerCase();
     const matchesSearch = m.title.toLowerCase().includes(q) || m.description.toLowerCase().includes(q);
     return matchesSearch && (selectedDiff === "Semua" || m.difficulty === selectedDiff);
@@ -164,12 +183,12 @@ export default function EducationList() {
           <span className="text-on-accent-muted">Progres belajar</span>
           <span>
             <span className="amount text-amount-note">
-              {finishedCount} / {EDUCATION_MODULES.length}
+              {finishedCount} / {totalModules}
             </span>{" "}
             lulus
           </span>
         </p>
-        <GuillocheLine fill={finishedCount / EDUCATION_MODULES.length} />
+        <GuillocheLine fill={progressFill} />
         <p className="flex items-baseline justify-between gap-3 text-base">
           <span className="text-on-accent-muted">Hari belajar berturut-turut</span>
           <span>
@@ -254,18 +273,25 @@ export default function EducationList() {
   // ---------- Content ----------
   const catalog = (
     <div className="mx-auto flex max-w-4xl flex-col gap-8 px-4 pb-10 pt-6 lg:px-10 lg:pt-8">
-      <section aria-labelledby="rekomendasi-title" className="flex flex-col gap-3 rounded-sheet bg-accent-belajar-tint p-5 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h2 id="rekomendasi-title" className="text-lg font-bold text-accent-belajar-deep">
-            Rekomendasi Jalur Belajar Personal
-          </h2>
-          <p className="mt-1 max-w-[60ch] text-base">{recommendation.reason}</p>
-        </div>
-        <button type="button" onClick={() => openModule(recommendation.moduleSuggestId)} className={`${primaryButton} shrink-0`}>
-          Pelajari Sekarang
-          <ArrowRight aria-hidden="true" className="h-5 w-5" />
-        </button>
-      </section>
+      {!isOnline && (source === "cache" || source === "bundled") && (
+        <p role="status" className="text-sm text-ink-muted">
+          Sedang offline. Materi yang tampil adalah simpanan terakhir di HP ini.
+        </p>
+      )}
+      {recommendedModule && (
+        <section aria-labelledby="rekomendasi-title" className="flex flex-col gap-3 rounded-sheet bg-accent-belajar-tint p-5 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h2 id="rekomendasi-title" className="text-lg font-bold text-accent-belajar-deep">
+              Rekomendasi Jalur Belajar Personal
+            </h2>
+            <p className="mt-1 max-w-[60ch] text-base">{recommendation.reason}</p>
+          </div>
+          <button type="button" onClick={() => openModule(recommendedModule.id)} className={`${primaryButton} shrink-0`}>
+            Pelajari Sekarang
+            <ArrowRight aria-hidden="true" className="h-5 w-5" />
+          </button>
+        </section>
+      )}
 
       <section aria-labelledby="katalog-title" className="flex flex-col gap-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -311,11 +337,20 @@ export default function EducationList() {
           <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {filteredModules.map((m) => {
               const isCompleted = !!completedQuizzes[m.id];
+              const segments = segmentsById[m.id] ?? [];
+              const isSegmentMatch = Boolean(userCategory) && segments.includes(userCategory);
               return (
                 <li key={m.id} id={`module-card-${m.id}`} className="relative flex flex-col gap-2 rounded-sheet bg-surface-raised p-5 hover:bg-accent-belajar-tint">
-                  <p className="text-sm text-ink-muted">
-                    {m.difficulty} · {m.duration}
-                  </p>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm text-ink-muted">
+                      {m.difficulty} · {m.duration}
+                    </p>
+                    {isSegmentMatch && (
+                      <span className="rounded-full bg-accent-belajar-tint px-2.5 py-0.5 text-xs font-semibold text-accent-belajar-deep">
+                        Cocok untuk usaha Anda
+                      </span>
+                    )}
+                  </div>
                   <h3 className="text-lg font-bold leading-snug">
                     <button
                       type="button"

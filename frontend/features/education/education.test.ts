@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { EDUCATION_MODULES } from "./EducationList";
+import { BUNDLED_MODULES, EDUCATION_MODULES } from "./EducationList";
 
 const DIFFICULTIES = ["Pemula", "Menengah", "Lanjutan"];
 
@@ -10,16 +10,17 @@ describe("frontend/content/education.json", () => {
     const raw = JSON.parse(
       readFileSync(path.resolve(__dirname, "../../content/education.json"), "utf8"),
     );
-    expect(raw).toEqual(EDUCATION_MODULES);
+    expect(raw).toEqual(BUNDLED_MODULES);
+    expect(EDUCATION_MODULES).toBe(BUNDLED_MODULES);
   });
 
   it("has five modules with unique ids", () => {
-    expect(EDUCATION_MODULES).toHaveLength(5);
-    const ids = EDUCATION_MODULES.map((m) => m.id);
+    expect(BUNDLED_MODULES).toHaveLength(5);
+    const ids = BUNDLED_MODULES.map((m) => m.id);
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it.each(EDUCATION_MODULES.map((m) => [m.id, m] as const))("module %s is well formed", (_id, m) => {
+  it.each(BUNDLED_MODULES.map((m) => [m.id, m] as const))("module %s is well formed", (_id, m) => {
     for (const key of ["id", "title", "badgeName", "duration", "description", "shortDescription"] as const) {
       expect(typeof m[key]).toBe("string");
       expect(m[key].trim()).not.toBe("");

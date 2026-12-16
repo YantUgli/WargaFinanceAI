@@ -11,7 +11,8 @@ import Link from "next/link";
 import { Check, Download, X } from "lucide-react";
 import { useChatStore } from "../chat/chatStore";
 import UserBubble from "../chat/UserBubble";
-import { EDUCATION_MODULES } from "../education/EducationList";
+import { BUNDLED_MODULES } from "../education/EducationList";
+import { useLessons } from "@/lib/lessons/useLessons";
 import Amount from "../workspace/Amount";
 import GuillocheLine from "../workspace/GuillocheLine";
 import LembarHariIni from "../workspace/LembarHariIni";
@@ -23,7 +24,7 @@ const REPO_URL = "https://github.com/YantUgli/WargaFinanceAI";
 const APK_URL = process.env.NEXT_PUBLIC_APK_URL || `${REPO_URL}/releases/latest/download/WargaFinanceAI.apk`;
 
 // The quiz is the practice case of "Penetapan Harga Jual & HPP"
-const HPP_MODULE = EDUCATION_MODULES.find((m) => m.id === "harga-jual") ?? EDUCATION_MODULES[0];
+const HPP_MODULE = BUNDLED_MODULES.find((m) => m.id === "harga-jual") ?? BUNDLED_MODULES[0];
 const QUIZ = HPP_MODULE.practiceScenario;
 // Figures from that case's instructions (HPP Rp 6.000, harga jual Rp 10.000)
 const HARGA_JUAL = 10000;
@@ -325,6 +326,7 @@ function HppQuiz() {
 const ACTION_BAR_CLEARANCE = 96;
 
 export default function LandingPage() {
+  const { modules } = useLessons();
   const heroEndRef = useRef<HTMLDivElement>(null);
   const closingRef = useRef<HTMLElement>(null);
   const [showStickyCta, setShowStickyCta] = useState(false);
@@ -672,7 +674,7 @@ export default function LandingPage() {
               </Link>
             </div>
             <ul className="flex flex-col rounded-sheet bg-surface-raised px-5">
-              {EDUCATION_MODULES.map((m, i) => (
+              {modules.map((m, i) => (
                 <li key={m.id} className={`flex flex-col gap-1 py-5 ${i > 0 ? "border-t border-line" : ""}`}>
                   <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
                     <h3 className="text-lg font-bold leading-snug">{m.title}</h3>
