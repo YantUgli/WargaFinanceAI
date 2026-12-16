@@ -1,8 +1,10 @@
 "use client";
 
-// Logged-out landing page. It opens on the HPP quiz from the Belajar module
-// (a stacked sum on the Rp5.000 brown field), then walks through the three
-// workspace tabs in their own denomination colours.
+// Logged-out landing page. Opens with an authentic Indonesian warung hero
+// (photo + chat-to-profit overlay card + direct CTAs above the fold on both
+// mobile and desktop), then walks through Catat (Rp50.000 blue), Buku Kas
+// (Rp10.000 purple), and Belajar (Rp5.000 brown, including the interactive
+// HPP practice quiz).
 import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -29,9 +31,14 @@ const HPP = 6000;
 const UNTUNG = HARGA_JUAL - HPP;
 
 // "40% dari harga jual produk" -> ["40%", "dari harga jual produk"]
-const QUIZ_OPTIONS = QUIZ.options.map((text) => {
+const QUIZ_OPTIONS = QUIZ.options.map((text, index) => {
   const match = /^(\d+%)\s+(.*)$/.exec(text);
-  return { text, percent: match ? match[1] : "", rest: match ? match[2] : text };
+  return {
+    letter: String.fromCharCode(65 + index),
+    text,
+    percent: match ? match[1] : "",
+    rest: match ? match[2] : text,
+  };
 });
 const QUIZ_EXPLANATION = QUIZ.explanation.replace(/^Benar!\s*/, "");
 const CORRECT_PERCENT = QUIZ_OPTIONS[QUIZ.correctIndex]?.percent ?? "";
@@ -60,20 +67,30 @@ const EXAMPLE_DAY: LedgerEntry[] = [
   { id: "contoh-3", deskripsi: "Sewa tempat / gerobak harian", nominal: 50000, tipe: "pengeluaran", kategori: "operasional", tanggal: "" },
 ];
 const EXAMPLE_TOTALS = computeTotals(EXAMPLE_DAY);
+const EXAMPLE_PCT = Math.round((EXAMPLE_TOTALS.untungBersih / EXAMPLE_TARGET) * 100);
+const EXAMPLE_SCALE = Math.max(EXAMPLE_TARGET * 1.25, EXAMPLE_TOTALS.untungBersih);
+const EXAMPLE_FILL = Math.max(0, Math.min(1, EXAMPLE_TOTALS.untungBersih / EXAMPLE_SCALE));
+const EXAMPLE_MARK = EXAMPLE_TARGET / EXAMPLE_SCALE;
 
-const container = "mx-auto w-full max-w-[1296px] px-5 lg:px-18";
+const container = "mx-auto w-full max-w-[1296px] px-5 lg:px-16";
 const primaryButton =
-  "inline-flex h-12 items-center justify-center rounded-control bg-accent-catat px-6 text-base font-semibold text-on-accent hover:bg-accent-catat-deep";
-const demoButtonOnPaper =
-  "inline-flex h-12 items-center justify-center rounded-control px-4 text-base font-semibold text-accent-catat underline underline-offset-4 hover:bg-accent-catat-tint";
+  "inline-flex h-12 items-center justify-center rounded-control bg-accent-catat px-5 text-base font-semibold text-on-accent transition-colors hover:bg-accent-catat-deep";
+const secondaryButtonOnPaper =
+  "inline-flex h-12 items-center justify-center rounded-control border-[1.5px] border-line-strong bg-surface-raised px-5 text-base font-semibold text-ink transition-colors hover:border-accent-catat hover:bg-accent-catat-tint hover:text-accent-catat";
 
 // Read-only copy of the Catat receipt
-function ExampleReceipt({ entry }: { entry: Pick<LedgerEntry, "deskripsi" | "nominal" | "tipe" | "kategori"> }) {
+function ExampleReceipt({
+  entry,
+  showActions = false,
+}: {
+  entry: Pick<LedgerEntry, "deskripsi" | "nominal" | "tipe" | "kategori">;
+  showActions?: boolean;
+}) {
   const isIncome = entry.tipe === "pemasukan";
   return (
     <div className="rounded-sheet bg-surface-raised px-4 py-3">
       <p className="text-sm font-semibold text-ink-muted">Tercatat di buku kas</p>
-      <div className="mt-1 flex items-baseline justify-between gap-3">
+      <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
         <span className={`text-sm font-bold ${isIncome ? "text-income" : "text-expense"}`}>
           {categoryLabel(entry.kategori)} · {isIncome ? "uang masuk" : "uang keluar"}
         </span>
@@ -85,6 +102,68 @@ function ExampleReceipt({ entry }: { entry: Pick<LedgerEntry, "deskripsi" | "nom
         />
       </div>
       <p className="mt-0.5 text-base text-ink">{entry.deskripsi}</p>
+      {showActions && (
+        <p aria-hidden="true" className="mt-2.5 flex gap-4 border-t border-line pt-2 text-sm font-semibold text-ink-muted">
+          <span>Ubah</span>
+          <span>Batalkan</span>
+        </p>
+      )}
+    </div>
+  );
+}
+
+function HeroVisualStage() {
+  return (
+    <div className="relative">
+      <div className="relative aspect-[16/10] overflow-hidden rounded-[20px] bg-surface-sunk lg:aspect-[4/3]">
+        <Image
+          src="/images/warung-hero.jpg"
+          alt="Pemilik warung tersenyum mencatat jualan lewat HP di meja warung"
+          fill
+          priority
+          unoptimized
+          sizes="(max-width: 1024px) 100vw, 560px"
+          className="object-cover object-[64%_26%] lg:object-[62%_center]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-[#1a2230]/40 via-transparent to-transparent"
+        />
+      </div>
+
+      {/* Floating chat-to-profit proof card anchored cleanly over the empty wooden counter area */}
+      <div
+        aria-label="Contoh catatan chat menjadi buku kas dan untung hari ini"
+        className="relative z-10 mx-2.5 -mt-10 flex flex-col gap-2 rounded-[18px] bg-surface p-3 shadow-[0_18px_40px_-16px_rgb(26_34_48/0.32)] sm:mx-4 sm:-mt-12 sm:p-3.5 lg:absolute lg:bottom-4 lg:-left-7 lg:mx-0 lg:mt-0 lg:w-[308px] lg:gap-2.5"
+      >
+        <div className="flex justify-end">
+          <UserBubble className="px-3.5 py-2 text-sm sm:text-[15px]">laku 30 bungkus keripik 300rb</UserBubble>
+        </div>
+
+        <div className="rounded-sheet bg-surface-raised px-3.5 py-2.5">
+          <p className="text-xs font-semibold text-ink-muted sm:text-sm">Tercatat di buku kas</p>
+          <div className="mt-0.5 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+            <span className="text-xs font-bold text-income sm:text-sm">Penjualan · uang masuk</span>
+            <Amount value={300000} size="row" signed className="text-income" />
+          </div>
+          <p className="mt-0.5 hidden text-sm text-ink lg:block">Laku 30 bungkus keripik 300rb</p>
+        </div>
+
+        <div
+          data-tab="bukukas"
+          className="on-field flex flex-col gap-1.5 rounded-[12px] bg-field px-3.5 py-2.5 text-on-accent"
+        >
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-xs font-semibold text-on-accent-muted">Untung hari ini (contoh)</span>
+            <span className="text-xs font-bold">{EXAMPLE_PCT}% target</span>
+          </div>
+          <div className="flex items-baseline justify-between gap-2">
+            <Amount value={EXAMPLE_TOTALS.untungBersih} size="row" />
+            <span className="text-xs font-semibold text-on-accent-muted">dari Rp 350.000</span>
+          </div>
+          <GuillocheLine fill={EXAMPLE_FILL} mark={EXAMPLE_MARK} className="text-on-accent" />
+        </div>
+      </div>
     </div>
   );
 }
@@ -98,7 +177,6 @@ function HppQuiz() {
 
   const choose = (index: number) => {
     setPicked(index);
-    // Bring the explanation into view on small screens (above the sticky bar)
     requestAnimationFrame(() => {
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       feedbackRef.current?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
@@ -112,37 +190,38 @@ function HppQuiz() {
 
   return (
     <section
-      aria-labelledby="hero-title"
+      aria-labelledby="hpp-quiz-title"
       data-tab="belajar"
       className="on-field bg-field text-on-accent"
     >
-      <div className={`${container} grid gap-8 pb-10 pt-7 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-x-24 lg:pb-12 lg:pt-11`}>
+      <div className={`${container} grid gap-8 py-12 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-x-20 lg:py-16`}>
         <div className="flex flex-col">
-          <h1 id="hero-title" className="text-[2rem] font-extrabold leading-[1.1] tracking-[-0.02em] lg:text-[3.25rem]">
-            Warung Sudah Ramai, Tapi Kok Uangnya Gak Terasa?
-          </h1>
-          <p className="mt-4 text-lg font-semibold text-on-accent-muted lg:text-xl">
-            Coba hitung yang ini dulu: keripik singkong sebungkus, untungnya berapa?
+          <h3 id="hpp-quiz-title" className="text-[1.75rem] font-extrabold leading-[1.15] tracking-[-0.02em] lg:text-[2.25rem]">
+            Coba 1 soal latihan: untung keripik singkong
+          </h3>
+          <p className="mt-3 max-w-[52ch] text-base text-on-accent-muted lg:text-lg">
+            Warung sudah ramai, tapi kok uangnya gak terasa? Coba hitung untung sebungkus keripik dari pelajaran{" "}
+            “{HPP_MODULE.title}”.
           </p>
 
           {/* The stacked sum: figures in one right-aligned column, the guilloché is the sum line */}
-          <dl className="mt-6 max-w-[760px] lg:mt-8">
-            <div className="flex items-baseline justify-between gap-4 py-1.5">
+          <dl className="mt-6 max-w-[640px]">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-1.5">
               <dt className="text-base font-semibold text-on-accent-muted">Harga jual sebungkus</dt>
-              <dd className="text-right">
+              <dd className="ml-auto text-right">
                 <Amount value={HARGA_JUAL} size="lembar" />
               </dd>
             </div>
-            <div className="flex items-baseline justify-between gap-4 py-1.5">
-              <dt className="text-base font-semibold text-on-accent-muted">Modal (HPP) sebungkus</dt>
-              <dd className="text-right">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-1.5">
+              <dt className="text-base font-semibold text-on-accent-muted">Modal per bungkus (HPP)</dt>
+              <dd className="ml-auto text-right">
                 <Amount value={-HPP} size="lembar" />
               </dd>
             </div>
             <GuillocheLine fill={answered ? 1 : 0} className="my-2 text-on-accent" />
-            <div className="flex items-baseline justify-between gap-4 py-1.5">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-1.5">
               <dt className="text-base font-bold">Untung sebungkus</dt>
-              <dd className="text-right">
+              <dd className="ml-auto text-right">
                 {answered ? (
                   <Amount value={UNTUNG} size="lembar" />
                 ) : (
@@ -157,10 +236,11 @@ function HppQuiz() {
           </dl>
         </div>
 
-        <div className="flex flex-col lg:pt-2">
+        <div className="flex flex-col lg:pt-1">
           <p id="quiz-question" className="text-xl font-bold leading-snug">
             Untungnya berapa persen dari harga jual?
           </p>
+          <p className="mt-1 text-sm text-on-accent-muted">Pilih salah satu jawaban di bawah:</p>
           <div role="group" aria-labelledby="quiz-question" className="mt-4 flex flex-col gap-3">
             {QUIZ_OPTIONS.map((opt, i) => {
               const isPicked = picked === i;
@@ -174,6 +254,12 @@ function HppQuiz() {
                   : answered
                     ? "border-white/55 text-on-accent-muted hover:bg-white/10"
                     : "border-on-accent text-on-accent hover:bg-white/15";
+              const badgeTone = showRight
+                ? "border-income bg-income-tint text-income"
+                : showWrong
+                  ? "border-expense bg-expense-tint text-expense"
+                  : "border-current";
+
               return (
                 <button
                   key={opt.text}
@@ -181,13 +267,23 @@ function HppQuiz() {
                   type="button"
                   aria-pressed={isPicked}
                   onClick={() => choose(i)}
-                  className={`flex min-h-14 flex-row-reverse items-center justify-between gap-4 rounded-full border-[1.5px] px-6 py-2 text-left lg:min-h-16 ${tone}`}
+                  className={`flex min-h-14 items-center gap-3.5 rounded-full border-[1.5px] px-4 py-2 text-left transition-colors lg:min-h-16 lg:px-5 ${tone}`}
                 >
-                  <span className="amount text-amount-row">{opt.percent}</span>
-                  <span className="flex items-center gap-2 text-base font-semibold">
-                    {showRight && <Check aria-hidden="true" className="h-5 w-5 shrink-0" strokeWidth={2.5} />}
-                    {showWrong && <X aria-hidden="true" className="h-5 w-5 shrink-0" strokeWidth={2.5} />}
-                    <span>
+                  <span
+                    aria-hidden="true"
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-sm font-bold ${badgeTone}`}
+                  >
+                    {showRight ? (
+                      <Check className="h-4 w-4" strokeWidth={2.5} />
+                    ) : showWrong ? (
+                      <X className="h-4 w-4" strokeWidth={2.5} />
+                    ) : (
+                      opt.letter
+                    )}
+                  </span>
+                  <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                    <span className="amount text-amount-row">{opt.percent}</span>
+                    <span className="text-base font-semibold">
                       {opt.rest}
                       {showRight && <span className="sr-only"> (jawaban benar)</span>}
                       {showWrong && <span className="sr-only"> (pilihan Anda, belum tepat)</span>}
@@ -230,21 +326,23 @@ const ACTION_BAR_CLEARANCE = 96;
 
 export default function LandingPage() {
   const router = useRouter();
-  // The phone action bar waits until the quiz has scrolled clear of it, so it
-  // never covers an answer or a focused control in the hero
   const heroEndRef = useRef<HTMLDivElement>(null);
-  const [heroPassed, setHeroPassed] = useState(false);
+  const closingRef = useRef<HTMLElement>(null);
+  const [showStickyCta, setShowStickyCta] = useState(false);
+  const [demoError, setDemoError] = useState<string | null>(null);
 
-  // A scroll listener rather than an IntersectionObserver: a long jump (scrollTo,
-  // a fling, Home/End) can carry the marker across the band without the observer
-  // ever seeing it intersect, which left the bar in the wrong state.
+  // Show mobile sticky CTA only after the hero leaves view AND before the closing CTA enters view,
+  // so it never duplicates an on-screen "Daftar gratis" button.
   useEffect(() => {
     const marker = heroEndRef.current;
     if (!marker) return;
     let frame = 0;
     const update = () => {
       frame = 0;
-      setHeroPassed(marker.getBoundingClientRect().top < window.innerHeight - ACTION_BAR_CLEARANCE);
+      const pastHero = marker.getBoundingClientRect().top < window.innerHeight - ACTION_BAR_CLEARANCE;
+      const closingTop = closingRef.current?.getBoundingClientRect().top ?? Infinity;
+      const closingVisible = closingTop < window.innerHeight - 40;
+      setShowStickyCta(pastHero && !closingVisible);
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);
@@ -258,146 +356,232 @@ export default function LandingPage() {
       if (frame) cancelAnimationFrame(frame);
     };
   }, []);
+
   const { loginUser } = useChatStore();
 
   // Signs in to the demo account; the home page then shows the workspace
   const openDemo = () => {
+    setDemoError(null);
     const res = loginUser(DEMO_EMAIL, DEMO_PASSWORD);
     if (res && res.success) {
       window.scrollTo(0, 0);
     } else {
+      setDemoError("Akun contoh belum bisa dibuka otomatis. Silakan masuk lewat halaman Masuk.");
       router.push("/login");
     }
   };
 
   return (
-    <div className="landing-root flex min-h-dvh flex-col bg-surface pb-24 text-ink lg:pb-0">
-      <header className={`${container} flex h-16 items-center gap-8 lg:h-[72px]`}>
-        <span className="flex shrink-0 items-center gap-3 leading-tight">
-          <Image
-            src="/brand/simbol-dua-warna.svg"
-            alt=""
-            width={36}
-            height={36}
-            unoptimized
-            aria-hidden="true"
-            className="h-8 w-8 shrink-0 lg:h-9 lg:w-9"
-          />
-          <span className="flex flex-col leading-tight">
-            <span className="whitespace-nowrap text-lg font-extrabold tracking-tight [font-variation-settings:'wdth'_112] lg:text-xl">
-              WargaFinance AI
+    <div className="landing-root flex min-h-dvh flex-col bg-surface text-ink">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-control focus:bg-accent-catat focus:px-4 focus:py-2.5 focus:text-base focus:font-semibold focus:text-on-accent"
+      >
+        Lewati ke isi utama
+      </a>
+
+      <header className="border-b border-line bg-surface">
+        <div className={`${container} flex min-h-16 items-center gap-6 lg:min-h-[72px]`}>
+          <span className="flex shrink-0 items-center gap-2.5 leading-tight lg:gap-3">
+            <Image
+              src="/brand/simbol-dua-warna.svg"
+              alt=""
+              width={36}
+              height={36}
+              unoptimized
+              aria-hidden="true"
+              className="h-8 w-8 shrink-0 lg:h-9 lg:w-9"
+            />
+            <span className="flex flex-col leading-tight">
+              <span className="whitespace-nowrap text-lg font-extrabold tracking-tight [font-variation-settings:'wdth'_112] lg:text-xl">
+                WargaFinance <span className="font-semibold">AI</span>
+              </span>
+              <span className="whitespace-nowrap text-xs font-semibold text-ink-muted sm:text-[13px]">
+                Buku Kas &amp; Kelas Bisnis
+              </span>
             </span>
-            <span className="hidden whitespace-nowrap text-[13px] font-semibold text-ink-muted sm:block">Buku Kas &amp; Kelas Bisnis</span>
           </span>
-        </span>
-        <nav aria-label="Bagian halaman" className="ml-auto hidden items-center gap-1 lg:flex">
-          {[
-            ["#catat", "Catat"],
-            ["#bukukas", "Buku Kas"],
-            ["#belajar", "Belajar"],
-          ].map(([href, label]) => (
-            <a
-              key={href}
-              href={href}
-              className="inline-flex h-11 items-center rounded-control px-4 text-base font-semibold text-ink hover:bg-surface-sunk"
+          <nav aria-label="Bagian halaman" className="ml-auto hidden items-center gap-1 lg:flex">
+            {[
+              ["#catat", "Catat"],
+              ["#bukukas", "Buku Kas"],
+              ["#belajar", "Belajar"],
+            ].map(([href, label]) => (
+              <a
+                key={href}
+                href={href}
+                className="inline-flex h-11 items-center rounded-control px-4 text-base font-semibold text-ink hover:bg-surface-sunk"
+              >
+                {label}
+              </a>
+            ))}
+          </nav>
+          <div className="ml-auto flex items-center gap-2 lg:ml-0">
+            <Link
+              href="/login"
+              className="-mr-2 inline-flex h-11 items-center rounded-control px-3 text-base font-semibold text-accent-catat underline underline-offset-4 hover:bg-accent-catat-tint lg:mr-0 lg:px-4"
             >
-              {label}
-            </a>
-          ))}
-        </nav>
-        <div className="ml-auto flex items-center gap-2 lg:ml-0">
-          <Link
-            href="/login"
-            className="-mr-3 inline-flex h-11 items-center rounded-control px-3 text-base font-semibold text-accent-catat underline underline-offset-4 hover:bg-accent-catat-tint lg:mr-0 lg:px-4"
-          >
-            Masuk
-          </Link>
-          <Link href="/register" className={`${primaryButton} max-lg:hidden`}>
-            Daftar gratis
-          </Link>
+              Masuk
+            </Link>
+            <Link href="/register" className={`${primaryButton} max-lg:hidden`}>
+              Daftar gratis
+            </Link>
+          </div>
         </div>
       </header>
 
-      <main className="flex flex-col">
-        <HppQuiz />
-        <div ref={heroEndRef} aria-hidden="true" />
+      <main id="main-content" className="flex flex-col">
+        {/* Hero: Option A (Authentic warung scene + chat-to-profit proof card + mobile-first above-the-fold polish) */}
+        <section aria-labelledby="hero-title" className="bg-surface pb-8 pt-5 sm:pb-12 sm:pt-8 lg:pb-16 lg:pt-14">
+          <div className={`${container} grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] lg:items-center lg:gap-x-14`}>
+            {/* Headline & lead: compact on mobile so visual proof + CTAs stay above the fold */}
+            <div className="flex flex-col">
+              <h1
+                id="hero-title"
+                className="max-w-[17ch] text-[1.75rem] font-extrabold leading-[1.1] tracking-[-0.025em] text-ink sm:text-[2.375rem] lg:text-[3.25rem]"
+              >
+                Catat jualan seperti chat, langsung tahu untung hari ini.
+              </h1>
+              <p className="mt-2.5 max-w-[48ch] text-[15px] leading-snug text-ink-muted sm:mt-4 sm:text-lg sm:leading-relaxed">
+                Tulis pemasukan dan belanja warung dengan bahasa sehari-hari. WargaFinance AI merapikan buku kas dan
+                menghitung untung bersih Anda otomatis.
+              </p>
 
-        {/* The offer, right under the sum */}
-        <section aria-labelledby="offer-title" className={`${container} grid gap-8 py-10 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-x-24 lg:py-9`}>
-          <div>
-            <h2 id="offer-title" className="text-[1.75rem] font-extrabold leading-tight tracking-[-0.01em] lg:text-[2.125rem]">
-              WargaFinance AI menghitung ini tiap hari.
-            </h2>
-            <p className="mt-3 max-w-[60ch] text-lg text-ink-muted">
-              Ketik jualan dan belanja seperti ngobrol. WargaFinance AI mencatatnya dan menghitung untung hari ini.
-            </p>
-            <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
-              <Link href="/register" className={primaryButton}>
-                Daftar gratis
-              </Link>
-              <button type="button" onClick={openDemo} className={demoButtonOnPaper}>
-                Coba akun contoh
-              </button>
+              {/* Desktop benefits checklist (on mobile these sit cleanly in the 3-pillar strip right below the hero) */}
+              <ul className="mt-6 hidden flex-col gap-2.5 lg:flex">
+                {[
+                  "Cukup ketik biasa, tanpa tabel rumit atau istilah akuntansi",
+                  "Tutup warung langsung lihat untung hari ini dibanding target",
+                  "Gratis 5 pelajaran usaha & catatan tetap aman di HP Anda",
+                ].map((point) => (
+                  <li key={point} className="flex items-start gap-2.5 text-[15px] font-semibold text-ink">
+                    <Check aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-income" strokeWidth={2.5} />
+                    <span>{point}</span>
+                  </li>
+                ))}
+              </ul>
+
+              {/* Desktop CTA block */}
+              <div className="mt-7 hidden flex-wrap items-center gap-3 lg:flex">
+                <Link href="/register" className={primaryButton}>
+                  Daftar gratis
+                </Link>
+                <button type="button" onClick={openDemo} className={secondaryButtonOnPaper}>
+                  Coba akun contoh
+                </button>
+              </div>
+              <p className="mt-2.5 hidden text-sm text-ink-muted lg:block">
+                Akun contoh “Ayam Geprek Berkah” sudah berisi data contoh. Tidak perlu daftar.
+              </p>
+              {demoError && (
+                <p role="alert" className="mt-2 hidden text-sm font-semibold text-expense lg:block">
+                  {demoError}
+                </p>
+              )}
             </div>
-            <p className="mt-2 text-sm text-ink-muted">
-              Akun contoh “Ayam Geprek Berkah” sudah berisi data contoh. Tidak perlu daftar.
-            </p>
+
+            {/* Visual anchor: appears immediately under headline+lead on mobile to attract attention above the fold */}
+            <HeroVisualStage />
+
+            {/* Mobile CTA block: placed right below the visual proof card, comfortably inside thumb reach on 390x844 */}
+            <div className="flex flex-col gap-2 pt-1 lg:hidden">
+              <div className="grid grid-cols-2 gap-2.5">
+                <Link href="/register" className={`${primaryButton} px-3 text-[15px]`}>
+                  Daftar gratis
+                </Link>
+                <button type="button" onClick={openDemo} className={`${secondaryButtonOnPaper} px-3 text-[15px]`}>
+                  Coba akun contoh
+                </button>
+              </div>
+              <p className="text-center text-xs text-ink-muted sm:text-left sm:text-sm">
+                Akun contoh “Ayam Geprek Berkah” sudah berisi data contoh. Tidak perlu daftar.
+              </p>
+              {demoError && (
+                <p role="alert" className="text-center text-sm font-semibold text-expense sm:text-left">
+                  {demoError}
+                </p>
+              )}
+            </div>
           </div>
-          <figure className="flex flex-col gap-2 lg:pt-1">
-            <figcaption className="text-sm font-semibold text-ink-muted">Contoh catatan</figcaption>
-            <div className="flex justify-end">
-              <UserBubble>laku 30 bungkus keripik 300rb</UserBubble>
-            </div>
-            <ExampleReceipt
-              entry={{ deskripsi: "Laku 30 bungkus keripik 300rb", nominal: 300000, tipe: "pemasukan", kategori: "penjualan" }}
-            />
-          </figure>
         </section>
 
-        {/* Catat: Rp50.000 blue */}
-        <section id="catat" aria-labelledby="catat-title" data-tab="catat" className="scroll-mt-4 lg:grid lg:grid-cols-[5fr_7fr]">
-          <div className="on-field bg-field text-on-accent">
-            <div className="flex flex-col gap-4 px-5 py-10 lg:ml-auto lg:max-w-[536px] lg:px-18 lg:py-20">
+        <div ref={heroEndRef} aria-hidden="true" />
+
+        {/* Three denomination pillars strip: immediate orientation to Catat, Buku Kas, Belajar */}
+        <section aria-label="Tiga bagian utama WargaFinance AI" className="border-y border-line bg-surface-raised py-7 lg:py-8">
+          <div className={`${container} grid gap-5 md:grid-cols-3 md:gap-8`}>
+            <a href="#catat" className="group flex items-start gap-3 rounded-control p-1 -m-1 hover:bg-surface">
+              <span aria-hidden="true" className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-accent-catat" />
+              <span>
+                <span className="block text-base font-bold text-ink group-hover:text-accent-catat">Catat lewat obrolan</span>
+                <span className="mt-0.5 block text-sm text-ink-muted">
+                  Tulis “beli gas melon 2 tabung 44rb” seperti kirim pesan, langsung masuk buku kas.
+                </span>
+              </span>
+            </a>
+            <a href="#bukukas" className="group flex items-start gap-3 rounded-control p-1 -m-1 hover:bg-surface">
+              <span aria-hidden="true" className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-accent-bukukas" />
+              <span>
+                <span className="block text-base font-bold text-ink group-hover:text-accent-bukukas">Buku Kas &amp; Target Harian</span>
+                <span className="mt-0.5 block text-sm text-ink-muted">
+                  Uang masuk dikurangi uang keluar, langsung dibandingkan dengan target untung Anda.
+                </span>
+              </span>
+            </a>
+            <a href="#belajar" className="group flex items-start gap-3 rounded-control p-1 -m-1 hover:bg-surface">
+              <span aria-hidden="true" className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-accent-belajar" />
+              <span>
+                <span className="block text-base font-bold text-ink group-hover:text-accent-belajar">Belajar usaha + latihan</span>
+                <span className="mt-0.5 block text-sm text-ink-muted">
+                  5 pelajaran praktis termasuk hitung modal &amp; harga jual, lengkap dengan soal latihan.
+                </span>
+              </span>
+            </a>
+          </div>
+        </section>
+
+        {/* Catat: Rp50.000 blue, aligned to the same container grid across all viewports */}
+        <section id="catat" aria-labelledby="catat-title" data-tab="catat" className="scroll-mt-4 bg-surface">
+          <div className={`${container} grid gap-8 py-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-16 lg:py-20`}>
+            <div className="on-field rounded-sheet bg-field p-6 text-on-accent sm:p-8 lg:sticky lg:top-8 lg:p-10">
               <h2 id="catat-title" className="text-[1.75rem] font-extrabold leading-tight tracking-[-0.01em] lg:text-[2.125rem]">
                 Catat cukup diketik
               </h2>
-              <p className="text-lg text-on-accent-muted">
+              <p className="mt-4 text-base leading-relaxed text-on-accent-muted lg:text-lg">
                 Tulis yang terjadi di warung seperti mengirim pesan. WargaFinance AI membaca uang masuk atau keluar,
                 jumlahnya, dan kategorinya, lalu menuliskannya ke buku kas.
               </p>
-              <p className="text-lg text-on-accent-muted">
-                Salah baca? Setiap catatan bisa diubah atau dibatalkan. Kalau AI sedang tidak tersambung, pencatat cadangan
-                di HP tetap mengenali catatan sederhana.
+              <p className="mt-4 text-base leading-relaxed text-on-accent-muted lg:text-lg">
+                Salah baca? Setiap catatan bisa diubah atau dibatalkan. Kalau AI sedang tidak tersambung, pencatat
+                cadangan di HP tetap mengenali catatan sederhana.
               </p>
             </div>
-          </div>
-          <div className="px-5 py-8 lg:px-18 lg:py-20">
-            <figure className="flex max-w-[560px] flex-col gap-5">
+            <figure className="flex flex-col gap-5">
               <figcaption className="text-sm font-semibold text-ink-muted">Contoh obrolan di Catat</figcaption>
-              {CATAT_EXAMPLES.map((ex) => (
+              {CATAT_EXAMPLES.map((ex, idx) => (
                 <div key={ex.message} className="flex flex-col gap-2">
                   <div className="flex justify-end">
                     <UserBubble>{ex.message}</UserBubble>
                   </div>
-                  <ExampleReceipt entry={ex.entry} />
+                  <ExampleReceipt entry={ex.entry} showActions={idx === 0} />
                 </div>
               ))}
             </figure>
           </div>
         </section>
 
-        {/* Buku Kas: Rp10.000 purple */}
-        <section id="bukukas" aria-labelledby="bukukas-title" data-tab="bukukas" className="scroll-mt-4 lg:grid lg:grid-cols-[5fr_7fr]">
-          <div className="on-field bg-field text-on-accent">
-            <div className="flex flex-col gap-4 px-5 py-10 lg:ml-auto lg:max-w-[536px] lg:px-18 lg:py-20">
+        {/* Buku Kas: Rp10.000 purple, aligned to the same container grid with subtle divider */}
+        <section id="bukukas" aria-labelledby="bukukas-title" data-tab="bukukas" className="scroll-mt-4 border-t border-line bg-surface">
+          <div className={`${container} grid gap-8 py-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-16 lg:py-20`}>
+            <div className="on-field rounded-sheet bg-field p-6 text-on-accent sm:p-8 lg:sticky lg:top-8 lg:p-10">
               <h2 id="bukukas-title" className="text-[1.75rem] font-extrabold leading-tight tracking-[-0.01em] lg:text-[2.125rem]">
                 Untung hari ini, dibanding target
               </h2>
-              <p className="text-lg text-on-accent-muted">
-                Saat tutup warung, buka Buku Kas: uang masuk dikurangi uang keluar, dibandingkan dengan target harian yang
-                Anda tentukan sendiri. Bisa dilihat untuk hari ini, 7 hari, atau bulan ini.
+              <p className="mt-4 text-base leading-relaxed text-on-accent-muted lg:text-lg">
+                Saat tutup warung, buka Buku Kas: uang masuk dikurangi uang keluar, dibandingkan dengan target harian
+                yang Anda tentukan sendiri. Bisa dilihat untuk hari ini, 7 hari, atau bulan ini.
               </p>
-              <div className="mt-4 flex flex-col gap-2">
+              <div className="mt-6 flex flex-col gap-2 border-t border-white/20 pt-5">
                 <p className="text-sm font-semibold text-on-accent-muted">Data contoh: warung ayam geprek</p>
                 <LembarHariIni
                   id="contoh-lembar"
@@ -408,35 +592,37 @@ export default function LandingPage() {
                 />
               </div>
             </div>
-          </div>
-          <div className="px-5 py-8 lg:px-18 lg:py-20">
-            <div className="flex max-w-[560px] flex-col gap-8">
-              <section aria-labelledby="contoh-hitungan-title">
+            <div className="flex flex-col gap-8">
+              <section aria-labelledby="contoh-hitungan-title" className="rounded-sheet bg-surface-raised p-5 sm:p-6">
                 <h3 id="contoh-hitungan-title" className="text-xl font-bold">
                   Hitungan hari ini <span className="text-base font-semibold text-ink-muted">(contoh)</span>
                 </h3>
                 <dl className="mt-3">
-                  <div className="flex items-baseline justify-between gap-4 py-2.5">
-                    <dt className="text-base">Total Penjualan</dt>
-                    <dd className="text-right text-income">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2.5">
+                    <dt className="text-base">
+                      Total Penjualan <span className="text-sm font-semibold text-income">(uang masuk)</span>
+                    </dt>
+                    <dd className="ml-auto text-right text-income">
                       <Amount value={EXAMPLE_TOTALS.pemasukan} size="row" signed />
                     </dd>
                   </div>
-                  <div className="flex items-baseline justify-between gap-4 border-t border-line py-2.5">
-                    <dt className="text-base">Total Pengeluaran</dt>
-                    <dd className="text-right text-expense">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-line py-2.5">
+                    <dt className="text-base">
+                      Total Pengeluaran <span className="text-sm font-semibold text-expense">(uang keluar)</span>
+                    </dt>
+                    <dd className="ml-auto text-right text-expense">
                       <Amount value={-EXAMPLE_TOTALS.pengeluaran} size="row" />
                     </dd>
                   </div>
-                  <div className="flex items-baseline justify-between gap-4 border-t-2 border-ink py-2.5">
-                    <dt className="text-base font-bold">Keuntungan Bersih</dt>
-                    <dd className="text-right text-ink">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t-2 border-ink py-2.5">
+                    <dt className="text-base font-bold">Untung Bersih</dt>
+                    <dd className="ml-auto text-right text-ink">
                       <Amount value={EXAMPLE_TOTALS.untungBersih} size="row" />
                     </dd>
                   </div>
                 </dl>
               </section>
-              <section aria-labelledby="contoh-catatan-title">
+              <section aria-labelledby="contoh-catatan-title" className="rounded-sheet bg-surface-raised p-5 sm:p-6">
                 <h3 id="contoh-catatan-title" className="text-xl font-bold">
                   Catatan hari ini <span className="text-base font-semibold text-ink-muted">(contoh)</span>
                 </h3>
@@ -446,7 +632,7 @@ export default function LandingPage() {
                     return (
                       <li
                         key={tx.id}
-                        className={`flex items-baseline justify-between gap-4 py-2.5 ${i > 0 ? "border-t border-line" : ""}`}
+                        className={`flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2.5 ${i > 0 ? "border-t border-line" : ""}`}
                       >
                         <span className="flex flex-col">
                           <span className="text-base">{tx.deskripsi}</span>
@@ -458,7 +644,7 @@ export default function LandingPage() {
                           value={isIncome ? tx.nominal : -tx.nominal}
                           size="note"
                           signed
-                          className={isIncome ? "text-income" : "text-expense"}
+                          className={`ml-auto ${isIncome ? "text-income" : "text-expense"}`}
                         />
                       </li>
                     );
@@ -473,16 +659,16 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Belajar: the five real lessons */}
-        <section id="belajar" aria-labelledby="belajar-title" className={`${container} scroll-mt-4 py-14 lg:py-24`}>
-          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-x-24">
+        {/* Belajar: the five real lessons + Rp5.000 brown HPP quiz in its proper home */}
+        <section id="belajar" aria-labelledby="belajar-title" className="scroll-mt-4 border-t border-line bg-surface py-14 lg:py-20">
+          <div className={`${container} grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-x-16`}>
             <div className="flex flex-col gap-4">
               <h2 id="belajar-title" className="text-[1.75rem] font-extrabold leading-tight tracking-[-0.01em] lg:text-[2.125rem]">
                 5 pelajaran usaha gratis
               </h2>
-              <p className="text-lg text-ink-muted">
+              <p className="text-base leading-relaxed text-ink-muted lg:text-lg">
                 Tiap pelajaran memakai contoh kasus warung dan ditutup dengan satu soal latihan, seperti soal keripik di
-                atas.
+                bawah.
               </p>
               <Link href="/register" className={`${primaryButton} self-start`}>
                 Daftar gratis untuk mulai belajar
@@ -499,7 +685,9 @@ export default function LandingPage() {
                   </div>
                   <p className="text-base text-ink-muted">{m.shortDescription}</p>
                   {m.id === HPP_MODULE.id && (
-                    <p className="text-sm font-semibold text-accent-belajar">Soal keripik di atas diambil dari pelajaran ini.</p>
+                    <p className="text-sm font-semibold text-accent-belajar">
+                      Soal latihan keripik di bawah diambil dari pelajaran ini.
+                    </p>
                   )}
                 </li>
               ))}
@@ -507,84 +695,93 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Data stays on the phone */}
-        <section aria-labelledby="data-title" className={`${container} pb-14 lg:pb-24`}>
-          <div className="grid gap-4 border-t border-line pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-x-24 lg:pt-14">
+        <HppQuiz />
+
+        {/* Data stays on the phone: reassuring & plain language */}
+        <section aria-labelledby="data-title" className={`${container} py-14 lg:py-20`}>
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-x-16">
             <h2 id="data-title" className="text-[1.75rem] font-extrabold leading-tight tracking-[-0.01em] lg:text-[2.125rem]">
-              Data di HP-mu
+              Data tetap di HP Anda
             </h2>
-            <div className="flex max-w-[65ch] flex-col gap-3 text-lg">
-              <p className="font-semibold">
-                Data tersimpan di HP-mu, bukan di server kami. Hanya teks chat yang dikirim untuk dibaca AI.
+            <div className="flex max-w-[65ch] flex-col gap-3 text-base lg:text-lg">
+              <p className="font-semibold text-ink">
+                Catatan warung tersimpan langsung di HP Anda, bukan di server luar — pribadi dan tetap ringan dipakai.
               </p>
               <p className="text-ink-muted">
-                Akun dan buku kas disimpan di browser HP ini. Karena itu, catatan tidak pindah sendiri ke HP lain, dan
-                menghapus data browser juga menghapus catatan.
-              </p>
-              <p className="text-ink-muted">
-                Kode WargaFinance AI terbuka untuk dibaca siapa saja (Apache-2.0) di{" "}
-                <a
-                  href={REPO_URL}
-                  className="font-semibold text-accent-catat underline underline-offset-4 hover:text-accent-catat-deep"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  GitHub
-                </a>
-                .
+                Hanya teks pesan catatan yang dikirim untuk dibaca AI. Supaya buku kas tetap utuh, cukup gunakan browser
+                yang sama dan jangan hapus data situs browser Anda.
               </p>
             </div>
           </div>
         </section>
 
         {/* Closing: back to the target, in Catat blue */}
-        <section aria-labelledby="closing-title" data-tab="catat" className="on-field bg-field text-on-accent">
+        <section ref={closingRef} aria-labelledby="closing-title" data-tab="catat" className="on-field bg-field text-on-accent">
           <div className={`${container} flex flex-col gap-5 py-14 lg:py-20`}>
             <h2 id="closing-title" className="max-w-[18ch] text-[2rem] font-extrabold leading-[1.1] tracking-[-0.02em] lg:text-[3.25rem]">
-              Berapa Target Laba Warung Anda Hari Ini?
+              Berapa Target Untung Warung Anda Hari Ini?
             </h2>
-            <p className="max-w-[60ch] text-lg text-on-accent-muted">
-              Tentukan targetnya, lalu catat jualan pertama hari ini. Daftar gratis, catatannya tersimpan di HP Anda.
+            <p className="max-w-[58ch] text-lg text-on-accent-muted">
+              Tentukan targetnya, lalu catat jualan pertama hari ini. Daftar gratis, catatannya tersimpan rapi di HP Anda.
             </p>
-            <GuillocheLine fill={0} mark={0.8} className="max-w-[560px] text-on-accent" />
+            <div className="max-w-[520px]">
+              <GuillocheLine fill={0.66} mark={0.8} className="text-on-accent" />
+              <div className="mt-1.5 flex justify-between text-xs font-semibold text-on-accent-muted">
+                <span>Rp 0</span>
+                <span>Target harian Anda</span>
+              </div>
+            </div>
             <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center">
               <Link
                 href="/register"
-                className="inline-flex h-12 items-center justify-center rounded-control bg-surface-raised px-6 text-base font-semibold text-accent-catat hover:bg-accent-catat-tint"
+                className="inline-flex h-12 items-center justify-center rounded-control bg-surface-raised px-6 text-base font-semibold text-accent-catat transition-colors hover:bg-accent-catat-tint"
               >
                 Daftar gratis
               </Link>
               <button
                 type="button"
                 onClick={openDemo}
-                className="inline-flex h-12 items-center justify-center rounded-full border-[1.5px] border-on-accent px-6 text-base font-semibold text-on-accent hover:bg-white/15"
+                className="inline-flex h-12 items-center justify-center rounded-control border-[1.5px] border-on-accent px-6 text-base font-semibold text-on-accent transition-colors hover:bg-white/15"
               >
                 Coba akun contoh
               </button>
             </div>
+            <p className="text-sm text-on-accent-muted">
+              Akun contoh “Ayam Geprek Berkah” sudah berisi data contoh. Tidak perlu daftar.
+            </p>
           </div>
         </section>
       </main>
 
       <footer className={`${container} py-8 text-sm text-ink-muted`}>
-        <p className="inline-flex items-center gap-2">
-          <Image
-            src="/brand/simbol-kecil-tinta.svg"
-            alt=""
-            width={18}
-            height={18}
-            unoptimized
-            aria-hidden="true"
-            className="h-[18px] w-[18px] shrink-0"
-          />
-          <span>© 2026 WargaFinance AI · Proyek sumber terbuka (Apache-2.0)</span>
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <p className="inline-flex items-center gap-2">
+            <Image
+              src="/brand/simbol-kecil-tinta.svg"
+              alt=""
+              width={18}
+              height={18}
+              unoptimized
+              aria-hidden="true"
+              className="h-[18px] w-[18px] shrink-0"
+            />
+            <span>© 2026 WargaFinance AI · Proyek sumber terbuka (Apache-2.0)</span>
+          </p>
+          <a
+            href={REPO_URL}
+            className="font-semibold text-accent-catat underline underline-offset-4 hover:text-accent-catat-deep"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Lihat kode di GitHub
+          </a>
+        </div>
       </footer>
 
-      {/* Phones: the main action stays in thumb reach */}
+      {/* Phones: floating action bar only when neither hero nor closing CTA is visible */}
       <div
         className={`fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface-raised px-5 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 motion-safe:transition-[transform,visibility] motion-safe:duration-300 motion-safe:ease-[var(--ease-out-quint)] lg:hidden ${
-          heroPassed ? "visible translate-y-0" : "invisible translate-y-full"
+          showStickyCta ? "visible translate-y-0" : "invisible translate-y-full"
         }`}
       >
         <Link href="/register" className={`${primaryButton} w-full`}>
