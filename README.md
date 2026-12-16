@@ -91,6 +91,17 @@ flutter run
 See each sub-project's README for environment variables, full feature lists,
 API details, and build/deploy instructions.
 
+### Releasing the Android APK
+
+Pushing a `v*` tag runs [`release-apk.yml`](.github/workflows/release-apk.yml),
+which builds the release APK and attaches it to a GitHub release as
+`WargaFinanceAI.apk`. The landing page's download button points at
+`releases/latest/download/WargaFinanceAI.apk`, so keep that asset name.
+
+```bash
+git tag v1.0.0 && git push origin v1.0.0
+```
+
 ## Contributing
 
 Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for local

@@ -8,7 +8,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Check, X } from "lucide-react";
+import { Check, Download, X } from "lucide-react";
 import { useChatStore } from "../chat/chatStore";
 import UserBubble from "../chat/UserBubble";
 import { EDUCATION_MODULES } from "../education/EducationList";
@@ -18,6 +18,9 @@ import LembarHariIni from "../workspace/LembarHariIni";
 import { categoryLabel, computeTotals, type LedgerEntry } from "@/lib/ledger";
 
 const REPO_URL = "https://github.com/YantUgli/WargaFinanceAI";
+// Android app, attached to every GitHub release by .github/workflows/release-apk.yml.
+// "latest/download" always points at the newest release, so the link never goes stale.
+const APK_URL = process.env.NEXT_PUBLIC_APK_URL || `${REPO_URL}/releases/latest/download/WargaFinanceAI.apk`;
 
 // The quiz is the practice case of "Penetapan Harga Jual & HPP"
 const HPP_MODULE = EDUCATION_MODULES.find((m) => m.id === "harga-jual") ?? EDUCATION_MODULES[0];
@@ -395,6 +398,7 @@ export default function LandingPage() {
               ["#catat", "Catat"],
               ["#bukukas", "Buku Kas"],
               ["#belajar", "Belajar"],
+              ["#aplikasi", "Aplikasi Android"],
             ].map(([href, label]) => (
               <a
                 key={href}
@@ -462,6 +466,13 @@ export default function LandingPage() {
               <p className="mt-2.5 hidden text-sm text-ink-muted lg:block">
                 Mode demo “Ayam Geprek Berkah” sudah berisi data contoh. Tidak perlu daftar.
               </p>
+              <a
+                href="#aplikasi"
+                className="-ml-2 mt-3 hidden h-11 items-center gap-2 self-start rounded-control px-2 text-base font-semibold text-accent-catat underline underline-offset-4 hover:bg-accent-catat-tint lg:inline-flex"
+              >
+                <Download aria-hidden="true" className="h-5 w-5" strokeWidth={2.25} />
+                Pakai HP Android? Unduh aplikasinya
+              </a>
             </div>
 
             {/* Visual anchor: appears immediately under headline+lead on mobile to attract attention above the fold */}
@@ -480,6 +491,13 @@ export default function LandingPage() {
               <p className="text-center text-xs text-ink-muted sm:text-left sm:text-sm">
                 Mode demo “Ayam Geprek Berkah” sudah berisi data contoh. Tidak perlu daftar.
               </p>
+              <a
+                href="#aplikasi"
+                className="inline-flex h-11 items-center justify-center gap-2 self-center rounded-control px-3 text-[15px] font-semibold text-accent-catat underline underline-offset-4 hover:bg-accent-catat-tint sm:-ml-3 sm:self-start"
+              >
+                <Download aria-hidden="true" className="h-5 w-5" strokeWidth={2.25} />
+                Unduh aplikasi Android
+              </a>
             </div>
           </div>
         </section>
@@ -694,6 +712,36 @@ export default function LandingPage() {
           </div>
         </section>
 
+        {/* Android app: direct APK download from the latest GitHub release */}
+        <section id="aplikasi" aria-labelledby="aplikasi-title" className="scroll-mt-4 border-t border-line bg-surface-raised">
+          <div className={`${container} grid gap-6 py-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-x-16 lg:py-20`}>
+            <h2 id="aplikasi-title" className="text-[1.75rem] font-extrabold leading-tight tracking-[-0.01em] lg:text-[2.125rem]">
+              Ada juga aplikasinya untuk HP Android
+            </h2>
+            <div className="flex max-w-[65ch] flex-col gap-4 text-base lg:text-lg">
+              <p className="font-semibold text-ink">
+                Pasang sekali di HP, lalu catat jualan langsung dari layar utama. Catatan tersimpan di HP dan pencatat
+                cadangan tetap jalan walau sinyal sedang hilang.
+              </p>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+                <a href={APK_URL} className={`${primaryButton} gap-2`}>
+                  <Download aria-hidden="true" className="h-5 w-5" strokeWidth={2.25} />
+                  Unduh aplikasi Android (APK)
+                </a>
+                <span className="text-sm text-ink-muted">Gratis · file APK langsung, bukan dari Play Store</span>
+              </div>
+              <ol className="mt-2 flex list-decimal flex-col gap-1.5 pl-5 text-base text-ink-muted">
+                <li>Ketuk tombol di atas, tunggu file selesai diunduh.</li>
+                <li>Buka file “WargaFinanceAI.apk” dari notifikasi atau folder Download.</li>
+                <li>Kalau HP bertanya, izinkan “Instal aplikasi tidak dikenal” untuk browser Anda, lalu ketuk Instal.</li>
+              </ol>
+              <p className="text-sm text-ink-muted">
+                Aplikasi Android punya catatan sendiri, terpisah dari catatan di browser ini.
+              </p>
+            </div>
+          </div>
+        </section>
+
         {/* Closing: back to the target, in Catat blue */}
         <section ref={closingRef} aria-labelledby="closing-title" data-tab="catat" className="on-field bg-field text-on-accent">
           <div className={`${container} flex flex-col gap-5 py-14 lg:py-20`}>
@@ -746,14 +794,22 @@ export default function LandingPage() {
             />
             <span>© 2026 WargaFinance AI · Proyek sumber terbuka (Apache-2.0)</span>
           </p>
-          <a
-            href={REPO_URL}
-            className="font-semibold text-accent-catat underline underline-offset-4 hover:text-accent-catat-deep"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Lihat kode di GitHub
-          </a>
+          <span className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <a
+              href={APK_URL}
+              className="font-semibold text-accent-catat underline underline-offset-4 hover:text-accent-catat-deep"
+            >
+              Unduh APK Android
+            </a>
+            <a
+              href={REPO_URL}
+              className="font-semibold text-accent-catat underline underline-offset-4 hover:text-accent-catat-deep"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Lihat kode di GitHub
+            </a>
+          </span>
         </div>
       </footer>
 
