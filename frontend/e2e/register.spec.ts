@@ -54,9 +54,9 @@ test("register as pendamping lands on /pendamping, redirects from /, logs out, a
   await page.getByRole("button", { name: "Daftar Sekarang" }).click();
 
   await expect(page).toHaveURL(/\/pendamping$/, { timeout: 15_000 });
-  await expect(page.getByRole("heading", { name: "Halaman Pendamping" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Laporan untuk Pendamping" })).toBeVisible();
   await expect(page.getByText("Budi Pendamping")).toBeVisible();
-  await expect(page.getByText(/Segera hadir/)).toBeVisible();
+  await expect(page.getByText("Belum ada laporan yang dibagikan")).toBeVisible();
 
   // Pendamping hitting / is redirected to /pendamping
   await page.goto("/");
