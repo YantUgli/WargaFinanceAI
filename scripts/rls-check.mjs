@@ -3,6 +3,7 @@
 // Supabase project using ephemeral test users.
 // Usage: node scripts/rls-check.mjs
 
+import { deepStrictEqual } from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -185,6 +186,84 @@ function evaluateRpcValidationDenial(error, expectedPattern) {
     throw new Error(`Unexpected validation message (${formatError(error)})`);
   }
   return { allowed: false, detail: formatError(error) };
+}
+
+function evaluateConstraintDenial(data, error, expectedPattern) {
+  if (error) {
+    if (isAuthzDenial(error)) {
+      throw new Error(
+        `Expected check constraint violation (23514), got authz denial: ${formatError(error)}`,
+      );
+    }
+    if (String(error.code ?? "") !== "23514") {
+      throw new Error(`Expected check constraint violation (23514), got: ${formatError(error)}`);
+    }
+    const message = String(error.message ?? "");
+    if (expectedPattern && !expectedPattern.test(message)) {
+      throw new Error(`Unexpected constraint message (${formatError(error)})`);
+    }
+    return { allowed: false, detail: formatError(error) };
+  }
+
+  const rows = Array.isArray(data) ? data : [];
+  return {
+    allowed: true,
+    detail: `${rows.length} row(s) written despite check constraint`,
+  };
+}
+
+function buildTestPayload(rangeStart, rangeEnd, entries) {
+  let pemasukan = 0;
+  let pengeluaran = 0;
+  let modalMasuk = 0;
+  let prive = 0;
+  let kasMasuk = 0;
+  let kasKeluar = 0;
+
+  for (const tx of entries) {
+    if (tx.tipe === "pemasukan") {
+      kasMasuk += tx.nominal;
+      if (tx.kategori === "modal_masuk") modalMasuk += tx.nominal;
+      else pemasukan += tx.nominal;
+    } else {
+      kasKeluar += tx.nominal;
+      if (tx.kategori === "pribadi" || tx.kategori === "prive") prive += tx.nominal;
+      else pengeluaran += tx.nominal;
+    }
+  }
+
+  return {
+    version: 1,
+    shopName: "Warung A",
+    ownerName: "Pemilik A",
+    range: { start: rangeStart, end: rangeEnd },
+    totals: {
+      pemasukan,
+      pengeluaran,
+      untungBersih: pemasukan - pengeluaran,
+      modalMasuk,
+      prive,
+      kasMasuk,
+      kasKeluar,
+    },
+    entries,
+  };
+}
+
+async function expectShareReportCheckViolation(ctx, rpcArgs, constraintPattern) {
+  const { data, error } = await ctx.client.rpc("share_report", rpcArgs);
+  if (!error) {
+    const row = Array.isArray(data) ? data[0] : data;
+    if (row?.id) ctx.registerReportId(row.id);
+    return { allowed: true, detail: "RPC succeeded unexpectedly" };
+  }
+  if (isAuthzDenial(error)) {
+    throw new Error(`Expected check violation (23514), got authz denial: ${formatError(error)}`);
+  }
+  if (String(error.code ?? "") !== "23514") {
+    throw new Error(`Expected 23514 check violation, got ${formatError(error)}`);
+  }
+  return evaluateRpcValidationDenial(error, constraintPattern);
 }
 
 async function checkDraftReadDenied(ctx) {
@@ -1134,6 +1213,907 @@ const CASES = [
       };
     },
   },
+  // -------------------------------------------------------------------------
+  // T5.1: shared_reports, report_notes, share_report RPC, payload cleanup
+  // -------------------------------------------------------------------------
+  {
+    name: "pemilik-a calls share_report with uppercase email and 30 days",
+    as: "pemilik-a",
+    expect: "allow",
+    run: async (ctx) => {
+      const rangeStart = "2026-12-01";
+      const rangeEnd = "2026-12-15";
+      const payload = buildTestPayload(rangeStart, rangeEnd, [
+        {
+          id: "tx-1",
+          deskripsi: ctx.reportState.marker,
+          nominal: 150000,
+          tipe: "pemasukan",
+          kategori: "penjualan",
+          tanggal: "2026-12-10",
+        },
+        {
+          id: "tx-2",
+          deskripsi: "Beli gas melon",
+          nominal: 22000,
+          tipe: "pengeluaran",
+          kategori: "operasional",
+          tanggal: "2026-12-11",
+        },
+      ]);
+
+      const { data, error } = await ctx.client.rpc("share_report", {
+        p_pendamping_email: ctx.users.pendamping.email.toUpperCase(),
+        p_range_start: rangeStart,
+        p_range_end: rangeEnd,
+        p_expires_in_days: 30,
+        p_payload: payload,
+      });
+      if (error) {
+        return { allowed: false, detail: formatError(error) };
+      }
+
+      const row = Array.isArray(data) ? data[0] : data;
+      if (!row?.id) {
+        throw new Error(`Unexpected share_report return value: ${JSON.stringify(data)}`);
+      }
+      ctx.registerReportId(row.id);
+
+      const expectedEmail = ctx.users.pendamping.email.toLowerCase();
+      if (
+        row.owner_id !== ctx.users["pemilik-a"].id ||
+        row.pendamping_id !== ctx.users.pendamping.id ||
+        row.pendamping_email !== expectedEmail ||
+        row.revoked_at !== null
+      ) {
+        throw new Error(`Unexpected shared_reports row fields: ${JSON.stringify(row)}`);
+      }
+
+      const createdMs = new Date(row.created_at).getTime();
+      const expiresMs = new Date(row.expires_at).getTime();
+      const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
+      if (
+        !Number.isFinite(createdMs) ||
+        !Number.isFinite(expiresMs) ||
+        Math.abs(expiresMs - createdMs - thirtyDaysMs) > 60 * 60 * 1000 ||
+        Math.abs(expiresMs - (Date.now() + thirtyDaysMs)) > 5 * 60 * 1000
+      ) {
+        throw new Error(
+          `Expected expires_at ~30 days after created_at/now, got created_at=${row.created_at}, expires_at=${row.expires_at}`,
+        );
+      }
+
+      ctx.reportState.reportId = row.id;
+      ctx.reportState.payload = payload;
+
+      return {
+        allowed: true,
+        detail: `report=${row.id}, pendamping_email=${row.pendamping_email}`,
+      };
+    },
+  },
+  {
+    name: "pendamping reads shared report with exact payload",
+    as: "pendamping",
+    expect: "allow",
+    run: async (ctx) => {
+      const { reportId, payload } = ctx.reportState;
+      if (!reportId) throw new Error("Prerequisite reportId missing");
+
+      const { data, error } = await ctx.client
+        .from("shared_reports")
+        .select("*")
+        .eq("id", reportId)
+        .single();
+
+      if (error) {
+        return { allowed: false, detail: formatError(error) };
+      }
+
+      deepStrictEqual(data.payload, payload);
+      return { allowed: true, detail: `read report=${data.id}, payload deep-equal` };
+    },
+  },
+  {
+    name: "pemilik-a reads shared report in own list",
+    as: "pemilik-a",
+    expect: "allow",
+    run: async (ctx) => {
+      const { reportId } = ctx.reportState;
+      if (!reportId) throw new Error("Prerequisite reportId missing");
+
+      const { data, error } = await ctx.client
+        .from("shared_reports")
+        .select("id, owner_id, pendamping_id, pendamping_email, range_start, range_end, expires_at, revoked_at")
+        .eq("owner_id", ctx.users["pemilik-a"].id);
+
+      if (error) {
+        return { allowed: false, detail: formatError(error) };
+      }
+      const match = (data ?? []).find((row) => row.id === reportId);
+      if (!match) {
+        throw new Error(`Owner list missing report ${reportId}`);
+      }
+      return { allowed: true, detail: `${data.length} report(s) in owner list` };
+    },
+  },
+  {
+    name: "admin selecting shared_reports and report_notes denied (empty)",
+    as: "admin",
+    expect: "deny",
+    run: async (ctx) => {
+      const reportsRes = await ctx.client.from("shared_reports").select("id, payload");
+      const reportsOutcome = evaluateReadRows(reportsRes.data, reportsRes.error);
+
+      const notesRes = await ctx.client.from("report_notes").select("id, body");
+      const notesOutcome = evaluateReadRows(notesRes.data, notesRes.error);
+
+      if (reportsOutcome.allowed || notesOutcome.allowed) {
+        return {
+          allowed: true,
+          detail: `admin leaked rows (reports: ${reportsOutcome.detail}, notes: ${notesOutcome.detail})`,
+        };
+      }
+      return {
+        allowed: false,
+        detail: `reports: ${reportsOutcome.detail}; notes: ${notesOutcome.detail}`,
+      };
+    },
+  },
+  {
+    name: "pemilik-b selecting pemilik-a shared report denied",
+    as: "pemilik-b",
+    expect: "deny",
+    run: async (ctx) => {
+      const { reportId } = ctx.reportState;
+      if (!reportId) throw new Error("Prerequisite reportId missing");
+
+      const { data, error } = await ctx.client
+        .from("shared_reports")
+        .select("id, payload")
+        .eq("id", reportId);
+
+      return evaluateReadRows(data, error);
+    },
+  },
+  {
+    name: "other pendamping selecting shared report denied",
+    as: "anon",
+    expect: "deny",
+    run: async (ctx) => {
+      const { reportId } = ctx.reportState;
+      if (!reportId) throw new Error("Prerequisite reportId missing");
+
+      const { client: tempClient } = await ctx.createAndSignInTempUser({
+        slug: "pendamping-2",
+        metadata: { role: "pendamping", owner_name: "Pendamping Dua" },
+      });
+
+      const { data, error } = await tempClient
+        .from("shared_reports")
+        .select("id, payload")
+        .eq("id", reportId);
+
+      return evaluateReadRows(data, error);
+    },
+  },
+  {
+    name: "share_report returns identical P0002 for unknown, pemilik-b, and self emails",
+    as: "pemilik-a",
+    expect: "deny",
+    run: async (ctx) => {
+      const targets = [
+        { label: "unknown", email: `rls-${ctx.timestamp}-unknown@example.com` },
+        { label: "pemilik-b", email: ctx.users["pemilik-b"].email },
+        { label: "self", email: ctx.users["pemilik-a"].email },
+      ];
+      const expectedMsg = "Pendamping dengan email ini belum terdaftar";
+      const payload = buildTestPayload("2026-12-01", "2026-12-15", [
+        {
+          id: "tx-probe",
+          deskripsi: "Uji probe",
+          nominal: 10000,
+          tipe: "pemasukan",
+          kategori: "penjualan",
+          tanggal: "2026-12-10",
+        },
+      ]);
+
+      const seen = [];
+      for (const target of targets) {
+        const { data, error } = await ctx.client.rpc("share_report", {
+          p_pendamping_email: target.email,
+          p_range_start: "2026-12-01",
+          p_range_end: "2026-12-15",
+          p_expires_in_days: 7,
+          p_payload: payload,
+        });
+        if (!error) {
+          const row = Array.isArray(data) ? data[0] : data;
+          if (row?.id) ctx.registerReportId(row.id);
+          return {
+            allowed: true,
+            detail: `share_report succeeded unexpectedly for ${target.label}`,
+          };
+        }
+        if (error.code !== "P0002" || error.message !== expectedMsg) {
+          throw new Error(
+            `Expected P0002 '${expectedMsg}' for ${target.label}, got ${formatError(error)}`,
+          );
+        }
+        seen.push(`${target.label}=${error.code}`);
+      }
+
+      return {
+        allowed: false,
+        detail: `${seen.join(", ")} (same message verified)`,
+      };
+    },
+  },
+  {
+    name: "pendamping calling share_report denied",
+    as: "pendamping",
+    expect: "deny",
+    run: async (ctx) => {
+      const payload = buildTestPayload("2026-12-01", "2026-12-15", []);
+      const { data, error } = await ctx.client.rpc("share_report", {
+        p_pendamping_email: ctx.users.pendamping.email,
+        p_range_start: "2026-12-01",
+        p_range_end: "2026-12-15",
+        p_expires_in_days: 7,
+        p_payload: payload,
+      });
+      if (!error) {
+        const row = Array.isArray(data) ? data[0] : data;
+        if (row?.id) ctx.registerReportId(row.id);
+      }
+      return evaluateRpcAuthzDenial(error);
+    },
+  },
+  {
+    name: "anon reading shared_reports, report_notes, or calling share_report denied",
+    as: "anon",
+    expect: "deny",
+    run: async (ctx) => {
+      const reportsRes = await ctx.client.from("shared_reports").select("id");
+      const reportsOutcome = evaluateReadRows(reportsRes.data, reportsRes.error);
+
+      const notesRes = await ctx.client.from("report_notes").select("id");
+      const notesOutcome = evaluateReadRows(notesRes.data, notesRes.error);
+
+      const { error: rpcErr } = await ctx.client.rpc("share_report", {
+        p_pendamping_email: ctx.users.pendamping.email,
+        p_range_start: "2026-12-01",
+        p_range_end: "2026-12-15",
+        p_expires_in_days: 7,
+        p_payload: buildTestPayload("2026-12-01", "2026-12-15", []),
+      });
+      const rpcOutcome = evaluateRpcAuthzDenial(rpcErr, { allowNotFound: true });
+
+      if (reportsOutcome.allowed || notesOutcome.allowed || rpcOutcome.allowed) {
+        return {
+          allowed: true,
+          detail: `anon access leaked (reports: ${reportsOutcome.detail}, notes: ${notesOutcome.detail}, rpc: ${rpcOutcome.detail})`,
+        };
+      }
+      return {
+        allowed: false,
+        detail: `reports: ${reportsOutcome.detail}; notes: ${notesOutcome.detail}; rpc: ${rpcOutcome.detail}`,
+      };
+    },
+  },
+  {
+    name: "share_report with invalid expiry (5 days) denied",
+    as: "pemilik-a",
+    expect: "deny",
+    run: async (ctx) => {
+      const payload = buildTestPayload("2026-12-01", "2026-12-15", []);
+      const { data, error } = await ctx.client.rpc("share_report", {
+        p_pendamping_email: ctx.users.pendamping.email,
+        p_range_start: "2026-12-01",
+        p_range_end: "2026-12-15",
+        p_expires_in_days: 5,
+        p_payload: payload,
+      });
+      if (!error) {
+        const row = Array.isArray(data) ? data[0] : data;
+        if (row?.id) ctx.registerReportId(row.id);
+      }
+      return evaluateRpcValidationDenial(error, /expires_in_days must be 7, 30 or 90/);
+    },
+  },
+  {
+    name: "share_report with mismatched payload range denied",
+    as: "pemilik-a",
+    expect: "deny",
+    run: (ctx) =>
+      expectShareReportCheckViolation(
+        ctx,
+        {
+          p_pendamping_email: ctx.users.pendamping.email,
+          p_range_start: "2026-12-01",
+          p_range_end: "2026-12-15",
+          p_expires_in_days: 7,
+          p_payload: buildTestPayload("2026-12-02", "2026-12-15", []),
+        },
+        /shared_reports_payload_shape_check/,
+      ),
+  },
+  {
+    name: "share_report with 2001 entries denied",
+    as: "pemilik-a",
+    expect: "deny",
+    run: (ctx) => {
+      const entries = Array.from({ length: 2001 }, (_, idx) => ({
+        id: `e-${idx}`,
+        deskripsi: "Item",
+        nominal: 1000,
+        tipe: "pemasukan",
+        kategori: "penjualan",
+        tanggal: "2026-12-01",
+      }));
+      return expectShareReportCheckViolation(
+        ctx,
+        {
+          p_pendamping_email: ctx.users.pendamping.email,
+          p_range_start: "2026-12-01",
+          p_range_end: "2026-12-15",
+          p_expires_in_days: 7,
+          p_payload: buildTestPayload("2026-12-01", "2026-12-15", entries),
+        },
+        /shared_reports_payload_shape_check/,
+      );
+    },
+  },
+  {
+    name: "share_report with range_end < range_start denied",
+    as: "pemilik-a",
+    expect: "deny",
+    run: (ctx) =>
+      expectShareReportCheckViolation(
+        ctx,
+        {
+          p_pendamping_email: ctx.users.pendamping.email,
+          p_range_start: "2026-12-15",
+          p_range_end: "2026-12-01",
+          p_expires_in_days: 7,
+          p_payload: buildTestPayload("2026-12-15", "2026-12-01", []),
+        },
+        /shared_reports_range_check/,
+      ),
+  },
+  {
+    name: "share_report with range exceeding 366 days denied",
+    as: "pemilik-a",
+    expect: "deny",
+    run: (ctx) =>
+      expectShareReportCheckViolation(
+        ctx,
+        {
+          p_pendamping_email: ctx.users.pendamping.email,
+          p_range_start: "2025-01-01",
+          p_range_end: "2026-12-31",
+          p_expires_in_days: 7,
+          p_payload: buildTestPayload("2025-01-01", "2026-12-31", []),
+        },
+        /shared_reports_range_max_days_check/,
+      ),
+  },
+  {
+    name: "pemilik-a direct insert into shared_reports denied",
+    as: "pemilik-a",
+    expect: "deny",
+    run: async (ctx) => {
+      const payload = buildTestPayload("2026-12-01", "2026-12-15", []);
+      const { data, error } = await ctx.client
+        .from("shared_reports")
+        .insert({
+          owner_id: ctx.users["pemilik-a"].id,
+          pendamping_id: ctx.users.pendamping.id,
+          pendamping_email: ctx.users.pendamping.email.toLowerCase(),
+          range_start: "2026-12-01",
+          range_end: "2026-12-15",
+          expires_at: new Date(Date.now() + 7 * 86400_000).toISOString(),
+          payload,
+        })
+        .select("id");
+
+      if (!error && Array.isArray(data) && data[0]?.id) {
+        ctx.registerReportId(data[0].id);
+      }
+      return evaluateWriteDenial(data, error);
+    },
+  },
+  {
+    name: "pemilik-a updating payload, expires_at, or pendamping_id denied",
+    as: "pemilik-a",
+    expect: "deny",
+    run: async (ctx) => {
+      const { reportId } = ctx.reportState;
+      if (!reportId) throw new Error("Prerequisite reportId missing");
+
+      const attempts = [
+        { label: "payload", patch: { payload: buildTestPayload("2026-12-01", "2026-12-15", []) } },
+        {
+          label: "expires_at",
+          patch: { expires_at: new Date(Date.now() + 60 * 86400_000).toISOString() },
+        },
+        { label: "pendamping_id", patch: { pendamping_id: ctx.users["pemilik-b"].id } },
+      ];
+
+      const details = [];
+      for (const attempt of attempts) {
+        const { data, error } = await ctx.client
+          .from("shared_reports")
+          .update(attempt.patch)
+          .eq("id", reportId)
+          .select("id");
+        const outcome = evaluateWriteDenial(data, error);
+        if (outcome.allowed) {
+          return {
+            allowed: true,
+            detail: `${attempt.label} modified unexpectedly: ${outcome.detail}`,
+          };
+        }
+        details.push(`${attempt.label}: ${outcome.detail}`);
+      }
+
+      return { allowed: false, detail: details.join("; ") };
+    },
+  },
+  {
+    name: "pendamping updating revoked_at denied",
+    as: "pendamping",
+    expect: "deny",
+    run: async (ctx) => {
+      const { reportId } = ctx.reportState;
+      if (!reportId) throw new Error("Prerequisite reportId missing");
+
+      const { data, error } = await ctx.client
+        .from("shared_reports")
+        .update({ revoked_at: new Date().toISOString() })
+        .eq("id", reportId)
+        .select("id");
+
+      return evaluateWriteDenial(data, error);
+    },
+  },
+  {
+    name: "pendamping inserts note with published lesson_id (author_id = pendamping)",
+    as: "pendamping",
+    expect: "allow",
+    run: async (ctx) => {
+      const { reportId } = ctx.reportState;
+      if (!reportId) throw new Error("Prerequisite reportId missing");
+
+      const body = "Bagus, pemasukan harian tercatat rapi. Coba cek materi legalisasi usaha.";
+      const { data, error } = await ctx.client
+        .from("report_notes")
+        .insert({
+          report_id: reportId,
+          body,
+          lesson_id: "legalisasi",
+        })
+        .select("id, report_id, author_id, body, lesson_id, created_at")
+        .single();
+
+      if (error) {
+        return { allowed: false, detail: formatError(error) };
+      }
+      if (
+        data.author_id !== ctx.users.pendamping.id ||
+        data.lesson_id !== "legalisasi" ||
+        data.body !== body
+      ) {
+        throw new Error(`Unexpected report_note row: ${JSON.stringify(data)}`);
+      }
+
+      ctx.reportState.noteId = data.id;
+      return {
+        allowed: true,
+        detail: `note=${data.id}, author_id=pendamping, lesson_id=legalisasi`,
+      };
+    },
+  },
+  {
+    name: "pendamping reads note on active shared report",
+    as: "pendamping",
+    expect: "allow",
+    run: async (ctx) => {
+      const { reportId, noteId } = ctx.reportState;
+      if (!reportId || !noteId) throw new Error("Prerequisite reportId/noteId missing");
+
+      const { data, error } = await ctx.client
+        .from("report_notes")
+        .select("id, report_id, author_id, body, lesson_id")
+        .eq("report_id", reportId);
+
+      if (error) {
+        return { allowed: false, detail: formatError(error) };
+      }
+      const match = (data ?? []).find((row) => row.id === noteId);
+      if (!match) {
+        throw new Error(`Expected pendamping to read note ${noteId}, got ${JSON.stringify(data)}`);
+      }
+      return { allowed: true, detail: `pendamping read note=${match.id}` };
+    },
+  },
+  {
+    name: "admin selecting report_notes after note creation denied (empty)",
+    as: "admin",
+    expect: "deny",
+    run: async (ctx) => {
+      const { reportId } = ctx.reportState;
+      if (!reportId) throw new Error("Prerequisite reportId missing");
+
+      const { data, error } = await ctx.client
+        .from("report_notes")
+        .select("id, body")
+        .eq("report_id", reportId);
+
+      return evaluateReadRows(data, error);
+    },
+  },
+  {
+    name: "pendamping inserting note with draft lesson_id denied",
+    as: "pendamping",
+    expect: "deny",
+    run: async (ctx) => {
+      const { reportId } = ctx.reportState;
+      const { draftLessonId } = ctx.lessonState;
+      if (!reportId || !draftLessonId) throw new Error("Prerequisite reportId/draftLessonId missing");
+
+      const { data, error } = await ctx.client
+        .from("report_notes")
+        .insert({
+          report_id: reportId,
+          body: "Catatan dengan materi draf",
+          lesson_id: draftLessonId,
+        })
+        .select("id");
+
+      return evaluateWriteDenial(data, error);
+    },
+  },
+  {
+    name: "pendamping inserting note with empty/whitespace body or 1001 chars denied",
+    as: "pendamping",
+    expect: "deny",
+    run: async (ctx) => {
+      const { reportId } = ctx.reportState;
+      if (!reportId) throw new Error("Prerequisite reportId missing");
+
+      const invalidBodies = [
+        { label: "empty", body: "" },
+        { label: "spaces", body: "   " },
+        { label: "whitespace", body: " \n\t " },
+        { label: "1001-chars", body: "a".repeat(1001) },
+      ];
+
+      const details = [];
+      for (const item of invalidBodies) {
+        const { data, error } = await ctx.client
+          .from("report_notes")
+          .insert({ report_id: reportId, body: item.body })
+          .select("id");
+        const outcome = evaluateConstraintDenial(data, error, /report_notes_body_check/);
+        if (outcome.allowed) {
+          return {
+            allowed: true,
+            detail: `invalid body (${item.label}) inserted unexpectedly: ${outcome.detail}`,
+          };
+        }
+        details.push(`${item.label}=23514`);
+      }
+
+      return { allowed: false, detail: details.join(", ") };
+    },
+  },
+  {
+    name: "pendamping inserting note with spoofed author_id denied",
+    as: "pendamping",
+    expect: "deny",
+    run: async (ctx) => {
+      const { reportId } = ctx.reportState;
+      if (!reportId) throw new Error("Prerequisite reportId missing");
+
+      const { data, error } = await ctx.client
+        .from("report_notes")
+        .insert({
+          report_id: reportId,
+          body: "Catatan dengan author palsu",
+          author_id: ctx.users["pemilik-a"].id,
+        })
+        .select("id");
+
+      return evaluateWriteDenial(data, error);
+    },
+  },
+  {
+    name: "pemilik-b and pemilik-a inserting notes on report denied",
+    as: "pemilik-b",
+    expect: "deny",
+    run: async (ctx) => {
+      const { reportId } = ctx.reportState;
+      if (!reportId) throw new Error("Prerequisite reportId missing");
+
+      const pemBRes = await ctx.client
+        .from("report_notes")
+        .insert({ report_id: reportId, body: "Catatan pemilik-b" })
+        .select("id");
+      const pemBOutcome = evaluateWriteDenial(pemBRes.data, pemBRes.error);
+
+      const pemARes = await ctx.clients["pemilik-a"]
+        .from("report_notes")
+        .insert({ report_id: reportId, body: "Catatan pemilik-a" })
+        .select("id");
+      const pemAOutcome = evaluateWriteDenial(pemARes.data, pemARes.error);
+
+      if (pemBOutcome.allowed || pemAOutcome.allowed) {
+        return {
+          allowed: true,
+          detail: `unexpected note insert (pemilik-b: ${pemBOutcome.detail}, pemilik-a: ${pemAOutcome.detail})`,
+        };
+      }
+      return {
+        allowed: false,
+        detail: `pemilik-b: ${pemBOutcome.detail}; pemilik-a: ${pemAOutcome.detail}`,
+      };
+    },
+  },
+  {
+    name: "pemilik-a reads pendamping note",
+    as: "pemilik-a",
+    expect: "allow",
+    run: async (ctx) => {
+      const { reportId, noteId } = ctx.reportState;
+      if (!reportId || !noteId) throw new Error("Prerequisite reportId/noteId missing");
+
+      const { data, error } = await ctx.client
+        .from("report_notes")
+        .select("id, report_id, author_id, body, lesson_id")
+        .eq("report_id", reportId);
+
+      if (error) {
+        return { allowed: false, detail: formatError(error) };
+      }
+      const match = (data ?? []).find((row) => row.id === noteId);
+      if (!match || match.lesson_id !== "legalisasi") {
+        throw new Error(`Expected note ${noteId} in owner query, got ${JSON.stringify(data)}`);
+      }
+      return { allowed: true, detail: `read note=${match.id}, lesson_id=${match.lesson_id}` };
+    },
+  },
+  {
+    name: "pemilik-a revokes report (trigger sets revoked_at = now() and clears payload)",
+    as: "pemilik-a",
+    expect: "allow",
+    run: async (ctx) => {
+      const { reportId } = ctx.reportState;
+      if (!reportId) throw new Error("Prerequisite reportId missing");
+
+      const bogusRevokedAt = "2020-01-01T00:00:00.000Z";
+      const { error } = await ctx.client
+        .from("shared_reports")
+        .update({ revoked_at: bogusRevokedAt })
+        .eq("id", reportId);
+
+      if (error) {
+        return { allowed: false, detail: formatError(error) };
+      }
+
+      const { data: verifyRow, error: verifyErr } = await ctx.serviceClient
+        .from("shared_reports")
+        .select("id, revoked_at, payload")
+        .eq("id", reportId)
+        .single();
+      if (verifyErr) {
+        throw new Error(`Failed verifying revoked report via serviceClient: ${formatError(verifyErr)}`);
+      }
+
+      const revokedMs = new Date(verifyRow.revoked_at).getTime();
+      if (
+        verifyRow.payload !== null ||
+        verifyRow.revoked_at === null ||
+        verifyRow.revoked_at === bogusRevokedAt ||
+        !Number.isFinite(revokedMs) ||
+        Math.abs(Date.now() - revokedMs) > 5 * 60 * 1000
+      ) {
+        throw new Error(`Unexpected revoked report state: ${JSON.stringify(verifyRow)}`);
+      }
+
+      return {
+        allowed: true,
+        detail: `payload=null, revoked_at=${verifyRow.revoked_at} (overrode ${bogusRevokedAt})`,
+      };
+    },
+  },
+  {
+    name: "pendamping reading or noting revoked report denied",
+    as: "pendamping",
+    expect: "deny",
+    run: async (ctx) => {
+      const { reportId } = ctx.reportState;
+      if (!reportId) throw new Error("Prerequisite reportId missing");
+
+      const readRes = await ctx.client
+        .from("shared_reports")
+        .select("id, payload")
+        .eq("id", reportId);
+      const readOutcome = evaluateReadRows(readRes.data, readRes.error);
+
+      const readNotesRes = await ctx.client
+        .from("report_notes")
+        .select("id, body")
+        .eq("report_id", reportId);
+      const readNotesOutcome = evaluateReadRows(readNotesRes.data, readNotesRes.error);
+
+      const noteRes = await ctx.client
+        .from("report_notes")
+        .insert({ report_id: reportId, body: "Catatan setelah dicabut" })
+        .select("id");
+      const noteOutcome = evaluateWriteDenial(noteRes.data, noteRes.error);
+
+      if (readOutcome.allowed || readNotesOutcome.allowed || noteOutcome.allowed) {
+        return {
+          allowed: true,
+          detail: `revoked report accessible (read: ${readOutcome.detail}, readNotes: ${readNotesOutcome.detail}, writeNote: ${noteOutcome.detail})`,
+        };
+      }
+      return {
+        allowed: false,
+        detail: `read: ${readOutcome.detail}; readNotes: ${readNotesOutcome.detail}; writeNote: ${noteOutcome.detail}`,
+      };
+    },
+  },
+  {
+    name: "pemilik-a still reads note after report is revoked",
+    as: "pemilik-a",
+    expect: "allow",
+    run: async (ctx) => {
+      const { reportId, noteId } = ctx.reportState;
+      if (!reportId || !noteId) throw new Error("Prerequisite reportId/noteId missing");
+
+      const { data, error } = await ctx.client
+        .from("report_notes")
+        .select("id, body, lesson_id")
+        .eq("report_id", reportId);
+
+      if (error) {
+        return { allowed: false, detail: formatError(error) };
+      }
+      const match = (data ?? []).find((row) => row.id === noteId);
+      if (!match) {
+        throw new Error(`Owner lost access to note ${noteId} after revoke`);
+      }
+      return { allowed: true, detail: `owner still reads note=${match.id} post-revoke` };
+    },
+  },
+  {
+    name: "pemilik-a un-revoking shared report denied",
+    as: "pemilik-a",
+    expect: "deny",
+    run: async (ctx) => {
+      const { reportId } = ctx.reportState;
+      if (!reportId) throw new Error("Prerequisite reportId missing");
+
+      const { data, error } = await ctx.client
+        .from("shared_reports")
+        .update({ revoked_at: null })
+        .eq("id", reportId)
+        .select("id, revoked_at");
+
+      return evaluateWriteDenial(data, error);
+    },
+  },
+  {
+    name: "pendamping reading expired report denied",
+    as: "pendamping",
+    expect: "deny",
+    run: async (ctx) => {
+      const payload = buildTestPayload("2026-12-01", "2026-12-10", [
+        {
+          id: "tx-exp",
+          deskripsi: "Transaksi uji kedaluwarsa",
+          nominal: 25000,
+          tipe: "pemasukan",
+          kategori: "penjualan",
+          tanggal: "2026-12-05",
+        },
+      ]);
+
+      const { data: created, error: createErr } = await ctx.clients["pemilik-a"].rpc(
+        "share_report",
+        {
+          p_pendamping_email: ctx.users.pendamping.email,
+          p_range_start: "2026-12-01",
+          p_range_end: "2026-12-10",
+          p_expires_in_days: 7,
+          p_payload: payload,
+        },
+      );
+      if (createErr) {
+        throw new Error(`Failed creating report for expiry check: ${formatError(createErr)}`);
+      }
+      const expiredRow = Array.isArray(created) ? created[0] : created;
+      ctx.registerReportId(expiredRow.id);
+      ctx.reportState.expiredReportId = expiredRow.id;
+
+      const pastIso = new Date(Date.now() - 60 * 1000).toISOString();
+      const { error: expireErr } = await ctx.serviceClient
+        .from("shared_reports")
+        .update({ expires_at: pastIso })
+        .eq("id", expiredRow.id);
+      if (expireErr) {
+        throw new Error(`Failed expiring test report via serviceClient: ${formatError(expireErr)}`);
+      }
+
+      const readRes = await ctx.client
+        .from("shared_reports")
+        .select("id, payload")
+        .eq("id", expiredRow.id);
+      const readOutcome = evaluateReadRows(readRes.data, readRes.error);
+
+      const noteRes = await ctx.client
+        .from("report_notes")
+        .insert({ report_id: expiredRow.id, body: "Catatan laporan kedaluwarsa" })
+        .select("id");
+      const noteOutcome = evaluateWriteDenial(noteRes.data, noteRes.error);
+
+      if (readOutcome.allowed || noteOutcome.allowed) {
+        return {
+          allowed: true,
+          detail: `expired report accessible (read: ${readOutcome.detail}, writeNote: ${noteOutcome.detail})`,
+        };
+      }
+      return {
+        allowed: false,
+        detail: `read: ${readOutcome.detail}; writeNote: ${noteOutcome.detail}`,
+      };
+    },
+  },
+  {
+    name: "audit_log has zero shared_reports/report_notes rows and zero payload marker leaks",
+    as: "service",
+    expect: "allow",
+    run: async (ctx) => {
+      const { data: entityRows, error: entityErr } = await ctx.serviceClient
+        .from("audit_log")
+        .select("id, entity, action")
+        .in("entity", ["shared_reports", "report_notes"]);
+      if (entityErr) {
+        throw new Error(`Failed querying audit_log entities: ${formatError(entityErr)}`);
+      }
+      if ((entityRows ?? []).length > 0) {
+        throw new Error(
+          `Found unexpected audit_log rows for shared_reports/report_notes: ${JSON.stringify(entityRows)}`,
+        );
+      }
+
+      const { data: recentRows, error: recentErr } = await ctx.serviceClient
+        .from("audit_log")
+        .select("id, entity, action, details")
+        .order("id", { ascending: false })
+        .limit(500);
+      if (recentErr) {
+        throw new Error(`Failed scanning recent audit_log rows: ${formatError(recentErr)}`);
+      }
+
+      const leaked = (recentRows ?? []).filter((row) =>
+        JSON.stringify(row.details ?? "").includes(ctx.reportState.marker),
+      );
+      if (leaked.length > 0) {
+        throw new Error(
+          `Found payload marker '${ctx.reportState.marker}' inside audit_log: ${JSON.stringify(leaked)}`,
+        );
+      }
+
+      return {
+        allowed: true,
+        detail: `0 report entity rows; 0 marker leaks across ${(recentRows ?? []).length} recent audit rows`,
+      };
+    },
+  },
 ];
 
 function printTable(results) {
@@ -1163,9 +2143,15 @@ async function main() {
   const anonClient = createClient(url, publishableKey, CLIENT_OPTIONS);
   const createdUserIds = [];
   const createdLessonIds = [];
+  const createdReportIds = [];
   const registerLessonId = (lessonId) => {
     if (!createdLessonIds.includes(lessonId)) {
       createdLessonIds.push(lessonId);
+    }
+  };
+  const registerReportId = (reportId) => {
+    if (reportId && !createdReportIds.includes(reportId)) {
+      createdReportIds.push(reportId);
     }
   };
 
@@ -1291,6 +2277,14 @@ async function main() {
       adminVersionId: null,
     };
 
+    const reportState = {
+      marker: `rls-${timestamp}-marker`,
+      reportId: null,
+      payload: null,
+      noteId: null,
+      expiredReportId: null,
+    };
+
     const results = [];
     for (const testCase of CASES) {
       const client = clients[testCase.as];
@@ -1315,7 +2309,9 @@ async function main() {
           timestamp,
           createAndSignInTempUser,
           registerLessonId,
+          registerReportId,
           lessonState,
+          reportState,
         });
         const passed =
           testCase.expect === "allow"
@@ -1352,6 +2348,48 @@ async function main() {
     hadFailure = true;
     console.error(`RLS check aborted: ${err instanceof Error ? err.message : String(err)}`);
   } finally {
+    if (createdReportIds.length > 0 || createdUserIds.length > 0) {
+      try {
+        if (createdReportIds.length > 0) {
+          const { error: delNotesErr } = await serviceClient
+            .from("report_notes")
+            .delete()
+            .in("report_id", createdReportIds);
+          if (delNotesErr) {
+            hadFailure = true;
+            console.error(`Failed deleting test report notes: ${formatError(delNotesErr)}`);
+          }
+
+          const { error: delReportsErr } = await serviceClient
+            .from("shared_reports")
+            .delete()
+            .in("id", createdReportIds);
+          if (delReportsErr) {
+            hadFailure = true;
+            console.error(`Failed deleting test shared reports: ${formatError(delReportsErr)}`);
+          }
+        }
+
+        if (createdUserIds.length > 0) {
+          const { error: delOwnerReportsErr } = await serviceClient
+            .from("shared_reports")
+            .delete()
+            .in("owner_id", createdUserIds);
+          if (delOwnerReportsErr) {
+            hadFailure = true;
+            console.error(
+              `Failed deleting remaining shared reports by test owners: ${formatError(delOwnerReportsErr)}`,
+            );
+          }
+        }
+      } catch (err) {
+        hadFailure = true;
+        console.error(
+          `Failed cleaning up test shared reports: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+    }
+
     if (createdLessonIds.length > 0) {
       try {
         const { error: clearErr } = await serviceClient
